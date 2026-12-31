@@ -133,12 +133,19 @@ const STEP = 1 / 60, WARM = 240;
 const gravelY = (x, z) => -1.47 + 0.10 * (z + 1.3) / 2.6 + 0.035 * Math.sin(x * 1.3 + z * 2.1) + 0.025 * Math.sin(x * 3.7 - z * 1.7);
 const ANEM = [-1.55, 0, 0.40]; ANEM[1] = gravelY(ANEM[0], ANEM[2]) + 0.42;
 const AIR = [2.80, 0, 1.0]; AIR[1] = gravelY(AIR[0], AIR[2]) + 0.04;
+const CHEST = [0.95, 0, -0.55]; CHEST[1] = gravelY(CHEST[0], CHEST[2]) - 0.01;
+const STARS = [[-0.35, -0.62, C3(255, 120, 40)], [1.95, -0.15, C3(230, 60, 90)], [-1.15, -0.80, C3(190, 90, 220)], [2.6, -0.85, C3(255, 190, 60)]];
+const URCHINS = [[0.2, -0.75], [-2.0, -0.55], [2.9, -0.2]];
+const JELLY = [{ x0: -0.5, z: 0.45, ph: 0, col: [1.0, 0.55, 0.85] }, { x0: 1.7, z: 0.75, ph: 2.6, col: [0.55, 0.9, 1.0] }, { x0: 0.4, z: -0.2, ph: 4.4, col: [0.8, 0.7, 1.0], small: true }];
+const CRAB = { x: 0.2, z: -0.95, dir: 1, pause: 2, walk: 6, legPh: 0, claw: 0, scare: 0 };
+let chestT = 6;
 // rocce: x, z, rx, ry, rz, seed
 const ROCKS = [[ANEM[0], ANEM[2], 1.45, 0.44, 1.05, 0.5], [1.15, 0.45, 0.95, 0.70, 0.60, 1.0], [-3.05, 0.95, 0.85, 0.85, 0.70, 2.0],
   [0.15, 1.10, 1.40, 0.80, 0.45, 3.0], [-2.85, -0.45, 0.38, 0.28, 0.32, 4.0], [2.35, -0.40, 0.45, 0.32, 0.34, 5.0], [3.05, 0.35, 0.60, 0.50, 0.55, 6.0]];
 const SHELTERS = [[ANEM[0], -0.55, ANEM[2] - 0.1], [1.15, -0.80, 0.0], [-2.7, -0.70, 0.5], [0.1, -0.85, 0.65], [2.6, -0.85, 0.4]];
 const CORALS = [[-0.55, 0.85, 0.34, C3(236, 96, 132), 3], [0.95, 1.05, 0.30, C3(180, 110, 220), 12], [1.15, 0.45, 0.24, C3(240, 150, 90), 8, 0.62],
-  [-2.95, 0.95, 0.26, C3(80, 200, 200), 5, 0.74], [2.1, 1.0, 0.27, C3(236, 96, 132), 21], [-0.2, 1.15, 0.22, C3(240, 150, 90), 30]];
+  [-2.95, 0.95, 0.26, C3(80, 200, 200), 5, 0.74], [2.1, 1.0, 0.27, C3(236, 96, 132), 21], [-0.2, 1.15, 0.22, C3(240, 150, 90), 30],
+  [0.55, -0.15, 0.20, C3(255, 120, 160), 41], [2.85, -0.15, 0.22, C3(250, 200, 80), 47], [1.7, 0.9, 0.26, C3(200, 90, 230), 50], [-0.75, -0.55, 0.18, C3(120, 230, 170), 53], [-2.4, -0.75, 0.2, C3(255, 150, 90), 57]];
 
 // =====================================================================================
 //  Geometria del pesce (dall'originale) e specie
@@ -281,7 +288,7 @@ const XP_PER_MIN = 3, XP_BITE = 4, XP_STAGE = 30, XP_EVO = 100;
 const NAMES = ['Nemo', 'Dory', 'Bolla', 'Guizzo', 'Ciccio', 'Pinna', 'Sole', 'Luna', 'Fiocco', 'Briciola', 'Coral', 'Argo', 'Ariel', 'Pepe', 'Zaffiro', 'Mango', 'Tango', 'Lampo', 'Perla', 'Nuvola', 'Gilda', 'Rocco', 'Mimi', 'Tritone', 'Spruzzo', 'Fuffy'];
 
 // geometria condivisa del corpo, precalcolata (colori per specie)
-const NS = 260, NT = 100;
+const NS = 360, NT = 130;
 const BODY = (() => {
   const n = NS * NT;
   const o = { y: new Float32Array(n), wz: new Float32Array(n), nx: new Float32Array(n), ny: new Float32Array(n), nz: new Float32Array(n), s: new Float32Array(NS) };
@@ -314,19 +321,28 @@ const SCHOOL = SPECIES.map(() => ({ wp: [0, 0, 0], timer: 0 }));
 const LAMP = { on: true, auto: false, level: 1, target: 1 };
 const THEMES = [
   { id: 'acquario', nome: 'Acquario', decor: true, mono: null, glow: [0.55, 0.8] },
+  { id: 'tramonto', nome: 'Acquario al tramonto', decor: true, mono: null, glow: [0.6, 0.85], water: [[96, 46, 52], [26, 12, 46]], tint: [1.15, 0.95, 0.85] },
+  { id: 'notte', nome: 'Notte di luna', decor: true, mono: null, glow: [0.65, 0.9], water: [[16, 28, 84], [2, 4, 26]], tint: [0.8, 0.88, 1.25] },
+  { id: 'tropicale', nome: 'Laguna tropicale', decor: true, mono: null, glow: [0.55, 0.8], water: [[6, 92, 96], [4, 34, 52]], tint: [0.95, 1.1, 1.0] },
+  { id: 'abisso', nome: 'Abisso bioluminescente', decor: true, mono: null, glow: [0.9, 1.0], water: [[8, 16, 48], [0, 2, 12]], tint: [0.85, 0.95, 1.2] },
+  { id: 'vapor', nome: 'Vaporwave', decor: true, mono: null, glow: [0.7, 0.95], water: [[78, 22, 100], [14, 5, 42]], tint: [1.2, 0.85, 1.2] },
   { id: 'nero', nome: 'Terminale nero: solo pesci a colori', decor: false, mono: null, glow: [0.35, 0.5] },
   { id: 'verde', nome: 'Terminale fosfori verdi', decor: false, mono: [0.35, 1.0, 0.45], glow: [0.45, 0.65] },
   { id: 'ambra', nome: 'Terminale ambra', decor: false, mono: [1.0, 0.70, 0.18], glow: [0.45, 0.65] },
-  { id: 'bianco', nome: 'Terminale bianco e nero', decor: false, mono: [0.92, 0.94, 0.96], glow: [0.3, 0.4] }];
-const DETAIL_COLS = [140, 210, 290, 380], DETAIL_NAMES = ['normale', 'alta', 'molto alta', 'massima'];
-let THEME = THEMES[0], DETAIL = 2, PANEL = null;
+  { id: 'bianco', nome: 'Terminale bianco e nero', decor: false, mono: [0.92, 0.94, 0.96], glow: [0.3, 0.4] },
+  { id: 'ciano', nome: 'Terminale ciano elettrico', decor: false, mono: [0.30, 0.95, 1.0], glow: [0.5, 0.7] },
+  { id: 'rosa', nome: 'Terminale rosa neon', decor: false, mono: [1.0, 0.35, 0.75], glow: [0.5, 0.7] },
+  { id: 'matrix', nome: 'Matrix: pioggia di codice', decor: false, mono: [0.25, 1.0, 0.35], glow: [0.55, 0.75], rain: true }];
+const DETAIL_COLS = [140, 210, 290, 380, 500, 640], DETAIL_NAMES = ['normale', 'alta', 'molto alta', 'massima', 'estrema', 'folle (pesante!)'];
+let THEME = THEMES[0], DETAIL = 2, PANEL = null, RES = 0; // RES: 0 = automatica, 1/2/3 = pixel per pixel dello schermo
 const PREFS_KEY = 'acquario-ascii-prefs';
-function prefsSave() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: THEME.id, detail: DETAIL, panel: PANEL })); } catch (e) { /* nessun problema */ } }
+function prefsSave() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: THEME.id, detail: DETAIL, panel: PANEL, res: RES })); } catch (e) { /* nessun problema */ } }
 function prefsLoad() {
   try {
     if (typeof localStorage === 'undefined') return; const j = localStorage.getItem(PREFS_KEY); if (!j) return; const d = JSON.parse(j);
     const t = THEMES.find(x => x.id === d.theme); if (t) THEME = t;
-    if (Number.isInteger(d.detail) && d.detail >= 1 && d.detail <= 4) DETAIL = d.detail;
+    if (Number.isInteger(d.detail) && d.detail >= 1 && d.detail <= DETAIL_COLS.length) DETAIL = d.detail;
+    if (Number.isInteger(d.res) && d.res >= 0 && d.res <= 3) RES = d.res;
     if (typeof d.panel === 'boolean') PANEL = d.panel;
   } catch (e) { /* ignora preferenze rovinate */ }
 }
@@ -513,6 +529,10 @@ function stepWorld(dt) {
     if (b.y >= TANK.surf - 0.02) { SPLASH.push({ x: b.x, z: b.z, t0: T }); BUBBLES.splice(i, 1); }
   }
   for (let i = SPLASH.length - 1; i >= 0; i--) if (T - SPLASH[i].t0 > 0.8) SPLASH.splice(i, 1);
+  if (THEME.decor) {
+    crabStep(dt); chestT -= dt;
+    if (chestT <= 0) { chestT = rnd(9, 16); for (let i = 0; i < 9; i++) BUBBLES.push({ x: CHEST[0] + rnd(-0.1, 0.1), y: CHEST[1] + 0.16 + i * 0.04, z: CHEST[2] + rnd(-0.05, 0.05), vy: rnd(0.35, 0.6), ph: rnd(0, TAU), sz: Math.floor(Math.random() * 3) }); }
+  }
   if (TANKST.air > 0) TANKST.air -= dt;
   for (let i = KNOCKS.length - 1; i >= 0; i--) if (T - KNOCKS[i].t0 > 2.0) KNOCKS.splice(i, 1);
   for (const f of FISHES) stepFish(f, dt);
@@ -602,7 +622,7 @@ function dropFood(wx) {
 }
 function knockAt(sx, sy) {
   if (KNOCKS.length < 8) KNOCKS.push({ sx, sy, t0: T });
-  const K = toWorld(sx, sy, TANK.zf);
+  const K = toWorld(sx, sy, TANK.zf); CRAB.pause = Math.max(CRAB.pause, 4); CRAB.scare = 2.5;
   TANKST.stress = clamp(TANKST.stress + 0.12, 0, 1);
   for (const f of FISHES) {
     const dx = f.p[0] - K[0], dy = f.p[1] - K[1], dz = f.p[2] - K[2], d = Math.hypot(dx, dy, dz) || 1e-6;
@@ -763,6 +783,10 @@ const FRONDS = (() => {
   add(-0.75, -0.35, 0.45, 'grass', C3(70, 170, 100), 4, 0.35);
   add(1.75, -0.65, 0.40, 'grass', C3(70, 170, 100), 4, 0.35);
   add(-2.35, 0.0, 0.8, 'bush', C3(50, 150, 100), 4, 0.35);
+  add(-0.1, 1.2, 2.0, 'kelp', C3(80, 180, 60), 3, 0.3);
+  add(0.5, -0.4, 0.5, 'bush', C3(70, 175, 110), 4, 0.35);
+  add(2.5, 0.2, 0.55, 'grass', C3(90, 190, 90), 5, 0.4);
+  add(-2.2, 0.95, 1.5, 'kelp', C3(55, 150, 80), 2, 0.3);
   return out;
 })();
 
@@ -770,7 +794,7 @@ const FRONDS = (() => {
 const ROCK_G = [...'..:::;'].map(gid);
 const STATIC = (() => {
   const pts = [], cols = [], lums = [];
-  const NTH = 56, NPH = 130;
+  const NTH = 96, NPH = 230;
   for (const [cx, cz, rx, ry, rz, seed] of ROCKS) {
     const cy = gravelY(cx, cz) - 0.05;
     for (let a = 0; a < NTH; a++) for (let b = 0; b < NPH; b++) {
@@ -783,8 +807,8 @@ const STATIC = (() => {
       const c = C3(112, 120, 150).map(x => x * (0.26 + 0.42 * lit) * far); cols.push(...c); lums.push(0.02 + 0.95 * lit);
     }
   }
-  for (let a = 0; a < 44; a++) for (let b = 0; b < 130; b++) {
-    const th = 0.02 + (1.57 - 0.02) * a / 43, ph = b / 130 * TAU;
+  for (let a = 0; a < 70; a++) for (let b = 0; b < 200; b++) {
+    const th = 0.02 + (1.57 - 0.02) * a / 69, ph = b / 200 * TAU;
     const n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
     pts.push(ANEM[0] + n[0] * MOUND[0], ANEM[1] + n[1] * MOUND[1] - 0.06, ANEM[2] + n[2] * MOUND[2]);
     const un = unit3([n[0] / MOUND[0], n[1] / MOUND[1], n[2] / MOUND[2]]);
@@ -883,7 +907,8 @@ function buildBase() {
     if (h < 0.006 + 0.010 * up) { const b = 0.35 + 0.65 * up; put(c, r, gid('.'), 22 / 255 * b, 44 / 255 * b, 70 / 255 * b); }
   }
   // ghiaia
-  for (let x = -TANK.hw; x <= TANK.hw; x += 0.045) for (let z = TANK.zf; z <= TANK.zb; z += 0.045) {
+  const gs = clamp(0.045 * CW / 8, 0.014, 0.045);
+  for (let x = -TANK.hw; x <= TANK.hw; x += gs) for (let z = TANK.zf; z <= TANK.zb; z += gs) {
     const h = hash01(Math.round(x * 100), Math.round(z * 100)); if (h < 0.42) continue;
     const y = gravelY(x, z) + 0.02 * hash01(Math.round(x * 31), Math.round(z * 57));
     projW(x, y, z); const c = Math.floor(PSX / CW), r = Math.floor(PSY / CH);
@@ -909,6 +934,7 @@ function buildBase() {
     for (const [x0, yy0, x1, yy1, level] of twigs) { const k = 0.55 + 0.1 * (5 - level); stroke([[bx + sz * x0, by - sz * yy0], [bx + sz * x1, by - sz * yy1]], cf.map(v => v * k), z); }
     for (const [bxx, byy, rd] of buds) { const c = Math.floor((bx + sz * bxx) / CW), r = Math.floor((by - sz * byy) / CH); if (c > cl && c < cr && r > rt && r < rb) { const idx = r * COLS + c; if (z < zbuf[idx]) { put(c, r, gid(rd ? 'o' : '*'), Math.min(cf[0] * 1.5, 1), Math.min(cf[1] * 1.5, 1), Math.min(cf[2] * 1.5, 1)); owner[idx] = BACK; zbuf[idx] = z; } } }
   }
+  drawDecorStatic();
   // pietra porosa dell'aeratore
   projW(AIR[0], AIR[1], AIR[2]); { const c = Math.floor(PSX / CW), r = Math.floor(PSY / CH); put(c, r, gid('o'), 0.45, 0.47, 0.52); put(c + 1, r, gid('o'), 0.4, 0.42, 0.47); if (c >= 0 && c < COLS && r >= 0 && r < ROWS) { owner[r * COLS + c] = BACK; zbuf[r * COLS + c] = AIR[2]; } }
   // ----- cornice, lampada, mobile (strato sopra a tutto)
@@ -944,6 +970,64 @@ function buildBase() {
   for (let i = 0; i < n; i++) frMask[i] = frChars[i] !== 0 ? 1 : 0;
   [chars, ink, owner, zbuf] = sv;
   if (!chars) alloc();
+}
+function sPt(x, y, z, ch, r, g, b, own) {
+  projW(x, y, z); const c = Math.floor(PSX / CW), rr = Math.floor(PSY / CH);
+  if (c <= LY.cl || c >= LY.cr || rr <= LY.rt || rr >= LY.rb) return;
+  const i = rr * COLS + c; if (z >= zbuf[i]) return;
+  chars[i] = gid(ch); ink[i * 3] = r; ink[i * 3 + 1] = g; ink[i * 3 + 2] = b; owner[i] = own || BACK; zbuf[i] = z;
+}
+const depthK = z => clamp(1.1 - (z + 1.3) / 3.4, 0.35, 1);
+function drawDecorStatic() {
+  const st = clamp(0.012 * CW / 8, 0.004, 0.014);
+  { // scrigno del tesoro con coperchio aperto
+    const [cx, cy, cz] = CHEST, hw = 0.17, hd = 0.11, hh = 0.09, k = depthK(cz);
+    for (let x = -hw; x <= hw; x += st) {
+      const band = Math.abs(x) < 0.022 || Math.abs(x) > hw - 0.022;
+      for (let y = 0; y <= hh; y += st) {
+        const pl = Math.floor(y / 0.03) % 2;
+        if (band) sPt(cx + x, cy + y, cz - hd, '#', 0.95 * k, 0.74 * k, 0.2 * k); else sPt(cx + x, cy + y, cz - hd, pl ? '=' : '-', 0.62 * k, 0.36 * k, 0.16 * k);
+      }
+      sPt(cx + x, cy + hh * 0.55, cz - hd - 0.003, 'o', 1 * k, 0.85 * k, 0.3 * k); // serratura
+    }
+    for (const sd of [-1, 1]) for (let z = -hd; z <= hd; z += st) for (let y = 0; y <= hh; y += st) sPt(cx + sd * hw, cy + y, cz + z, Math.floor(y / 0.03) % 2 ? '=' : '-', 0.42 * k, 0.24 * k, 0.1 * k);
+    for (let x = -hw + 0.02; x <= hw - 0.02; x += st * 1.4) for (let z = -hd + 0.02; z <= hd - 0.02; z += st * 1.4) { // monete
+      const h = hash01(Math.round(x * 300), Math.round(z * 300)); sPt(cx + x, cy + hh + 0.01 + 0.035 * h, cz + z, h > 0.6 ? 'O' : 'o', 1 * k, (0.72 + 0.25 * h) * k, 0.18 * k);
+    }
+    const phi = 0.85, py = cy + hh, pz = cz + hd; // coperchio ruotato attorno alla cerniera posteriore
+    for (let x = -hw; x <= hw; x += st) {
+      const band = Math.abs(x) < 0.022 || Math.abs(x) > hw - 0.022;
+      for (let u = 0; u <= 2 * hd; u += st) {
+        const v = 0.05 * Math.sin(Math.PI * u / (2 * hd));
+        sPt(cx + x, py + v * Math.cos(phi) + u * Math.sin(phi), pz - (u * Math.cos(phi) - v * Math.sin(phi)), band ? '#' : (Math.floor(u / 0.03) % 2 ? '=' : '-'), (band ? 0.95 : 0.5) * k, (band ? 0.74 : 0.29) * k, (band ? 0.2 : 0.13) * k);
+      }
+    }
+  }
+  for (const [sx, sz, col] of STARS) { // stelle marine
+    const y = gravelY(sx, sz) + 0.012, rot = hash01(sx * 10, sz * 10) * TAU, k = depthK(sz);
+    for (let a = 0; a < 5; a++) {
+      const an = rot + a * TAU / 5;
+      for (let r = 0; r <= 0.15; r += st * 1.4) {
+        const wd = 0.032 * (1 - r / 0.15);
+        for (let w = -wd; w <= wd; w += st * 1.4) sPt(sx + Math.cos(an) * r - Math.sin(an) * w, y, sz + Math.sin(an) * r + Math.cos(an) * w, r < 0.03 ? 'O' : (Math.floor(r * 45) % 2 ? 'o' : '*'), col[0] * k * 0.95, col[1] * k * 0.95, col[2] * k * 0.95);
+      }
+    }
+  }
+  for (const [ux, uz] of URCHINS) { // ricci di mare
+    const uy = gravelY(ux, uz) + 0.05, k = depthK(uz);
+    for (let i = 0; i < 90; i++) {
+      const yy = 1 - i / 89 * 0.95, rr = Math.sqrt(1 - yy * yy), th = i * 2.39996, n = [Math.cos(th) * rr, yy, Math.sin(th) * rr];
+      sPt(ux + n[0] * 0.05, uy + n[1] * 0.05, uz + n[2] * 0.05, '@', 0.25 * k, 0.1 * k, 0.35 * k);
+      const ch = Math.abs(n[0]) < 0.4 ? '|' : (n[0] * n[1] > 0 ? '/' : '\\');
+      for (let m = 1; m <= 3; m++) sPt(ux + n[0] * (0.05 + 0.025 * m), uy + n[1] * (0.05 + 0.025 * m), uz + n[2] * (0.05 + 0.025 * m), ch, 0.55 * k, 0.3 * k, 0.75 * k);
+    }
+  }
+  { // legno trascinato dalla corrente
+    for (let s2 = 0; s2 <= 1; s2 += st * 0.9) {
+      const x = -2.35 + 1.0 * s2, z = -0.78 + 0.08 * Math.sin(s2 * 3), y = gravelY(x, z) + 0.035 + 0.12 * Math.pow(Math.sin(Math.PI * s2), 0.8), rad = 0.032 * (1 - 0.35 * s2), k = depthK(z);
+      for (let a = 0; a <= Math.PI; a += 0.35) { const nn = Math.sin(a); sPt(x, y + Math.sin(a) * rad, z - Math.cos(a) * rad, hash01(Math.round(s2 * 80), Math.round(a * 4)) > 0.7 ? '%' : '=', (0.4 + 0.2 * nn) * k, (0.27 + 0.12 * nn) * k, 0.15 * k); }
+    }
+  }
 }
 function resetBaseTargets() { /* le variabili di lavoro vengono create da alloc() */ }
 
@@ -996,7 +1080,7 @@ function drawFish(f, tt) {
   const zsh = SC * CAM_D / (CAM_D + f.p[2]);
   const Lc = 1.29 * fsc * zsh / CW;
   if (Lc < 1.2) return;
-  const q = clamp(Lc / 45, 0.3, 1.2);
+  const q = clamp(Lc / 45, 0.3, 2.0);
   SWIM.effort = Math.min(0.5 + 1.25 * f.e, 2.0); SWIM.turn = clamp(0.11 * f.spin, -0.2, 0.2); SWIM.phase = f.phi; SWIM.hz = f.hz; SWIM.t = t;
   SWIM.brake = clamp(1.6 * f.slowing, 0, 0.7);
   const sl = new Array(76), al = new Array(76);
@@ -1252,6 +1336,50 @@ function drawArms() {
     }
   }
 }
+function crabStep(dt) {
+  const c = CRAB; if (c.scare > 0) c.scare -= dt;
+  if (c.pause > 0) { c.pause -= dt; c.claw += dt * (c.scare > 0 ? 14 : 5); return; }
+  c.x += c.dir * 0.11 * dt; c.legPh += dt * 14; c.walk -= dt;
+  if (c.x > 2.8) c.dir = -1; if (c.x < -2.1) c.dir = 1;
+  if (c.walk <= 0) { c.pause = rnd(2, 5); c.walk = rnd(5, 12); if (Math.random() < 0.4) c.dir *= -1; }
+}
+function drawCrab() {
+  const c = CRAB, gy = gravelY(c.x, c.z) + 0.045, k = depthK(c.z), up = c.scare > 0 ? 0.07 : 0;
+  for (let a = 0; a <= 8; a++) for (let b = 0; b < 22; b++) {
+    const th = a / 8 * 1.55, ph = b / 22 * TAU, n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)], lit = clamp(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0, 1);
+    sPt(c.x + n[0] * 0.095, gy + n[1] * 0.045, c.z + n[2] * 0.065, n[1] > 0.75 ? '@' : lit > 0.5 ? 'O' : 'o', (0.5 + 0.45 * lit) * k, (0.14 + 0.15 * lit) * k, 0.08 * k, 8);
+  }
+  for (const sd of [-1, 1]) {
+    sPt(c.x + sd * 0.03, gy + 0.075, c.z - 0.05, 'o', 1, 1, 0.9, 8); // occhi
+    for (let i = 0; i < 3; i++) { // zampe
+      const ph = Math.sin(c.legPh + i * 2.1 + (sd > 0 ? 0 : Math.PI)), bx = c.x + sd * 0.08, bz = c.z + (i - 1) * 0.045, fx = c.x + sd * (0.17 + 0.03 * ph), fy = gy - 0.03 + 0.02 * Math.max(0, ph);
+      for (let m = 0; m <= 5; m++) { const u = m / 5; sPt(bx + (fx - bx) * u, gy + 0.01 + (fy - gy - 0.01) * u + 0.045 * Math.sin(Math.PI * u), bz + (i - 1) * 0.01 * u, sd > 0 ? '\\' : '/', 0.8 * k, 0.22 * k, 0.1 * k, 8); }
+    }
+    const cl = c.pause > 0 ? 0.03 * Math.sin(c.claw + sd) : 0; // chele
+    const cxp = c.x + sd * 0.15, cyp = gy + 0.05 + up + cl, czp = c.z - 0.085;
+    for (let m = 0; m <= 3; m++) sPt(c.x + sd * (0.09 + 0.02 * m), gy + 0.03 + (cyp - gy - 0.03) * m / 3, c.z - 0.05 + (czp + 0.05) * m / 3, '-', 0.85 * k, 0.25 * k, 0.1 * k, 8);
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 8; b++) { const ph = b / 8 * TAU, th = a / 2 * Math.PI; sPt(cxp + Math.sin(th) * Math.cos(ph) * 0.04, cyp + Math.cos(th) * 0.035, czp + Math.sin(th) * Math.sin(ph) * 0.03, a === 2 ? ')' : 'C', 1 * k, 0.32 * k, 0.12 * k, 8); }
+  }
+}
+function drawJelly(t) {
+  for (const j of JELLY) {
+    const x = j.x0 + 0.55 * Math.sin(t * 0.09 + j.ph), y = 0.15 + 0.6 * Math.sin(t * 0.05 + j.ph * 1.3), z = j.z, pulse = Math.sin(t * 1.7 + j.ph), sc = j.small ? 0.65 : 1, k = depthK(z) * 1.1;
+    const rb = 0.13 * sc * (1 + 0.14 * pulse), hb = 0.10 * sc * (1 - 0.22 * pulse);
+    for (let a = 0; a <= 7; a++) for (let b = 0; b < 26; b++) {
+      const th = a / 7 * 1.5, ph = b / 26 * TAU, n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+      const edge = a === 7, v = 0.55 + 0.35 * n[1] + 0.1 * Math.sin(t * 2 + b);
+      sPt(x + n[0] * rb, y + n[1] * hb, z + n[2] * rb, edge ? 'o' : (b % 3 ? '.' : ':'), j.col[0] * v * k, j.col[1] * v * k, j.col[2] * v * k, 7);
+    }
+    for (let s2 = 0; s2 < 8; s2++) {
+      const an = s2 / 8 * TAU;
+      for (let m = 1; m <= 9; m++) {
+        const u = m / 9, wob = 0.03 * Math.sin(t * 2.2 - m * 0.7 + s2 * 1.3) * u;
+        sPt(x + Math.cos(an) * rb * (0.85 - 0.3 * u) + wob, y - 0.01 - 0.17 * sc * m / 9 * (1 + 0.2 * pulse), z + Math.sin(an) * rb * (0.85 - 0.3 * u), m % 2 ? '|' : ':', j.col[0] * (1 - 0.6 * u) * k, j.col[1] * (1 - 0.6 * u) * k, j.col[2] * (1 - 0.6 * u) * k, 7);
+      }
+    }
+  }
+}
+function drawCreatures(t) { drawJelly(t); drawCrab(); }
 function drawPlants(t) {
   for (const fr of FRONDS) {
     const base = gravelY(fr.x, fr.z) - 0.02, N = 16;
@@ -1431,11 +1559,23 @@ function drawOverlays(t) {
     }
   }
 }
+function drawRain(t) {
+  for (let c = 0; c < COLS; c++) {
+    if (hash01(c, 4) < 0.3) continue;
+    const sp = 5 + hash01(c, 1) * 16, len = 6 + Math.floor(hash01(c, 2) * 16), head = (t * sp + hash01(c, 3) * 997) % (ROWS + len + 12);
+    for (let k = 0; k < len; k++) {
+      const r = Math.floor(head) - k; if (r < 0 || r >= ROWS) continue;
+      const b = (k === 0 ? 1 : (1 - k / len) * 0.5) * 0.65, g = 1 + Math.floor(hash01(c * 7 + r, Math.floor(t * sp * 0.4 + k)) * 94);
+      put(c, r, g, b, b, b);
+    }
+  }
+}
 function computeGrid() {
   const t = T, n = COLS * ROWS;
   chars.set(baseChars); ink.set(baseInk); owner.set(baseOwner); zbuf.set(baseZ);
   const D = THEME.decor;
-  if (D) { drawSurface(t); drawPlants(t); }
+  if (THEME.rain) drawRain(t);
+  if (D) { drawSurface(t); drawPlants(t); drawCreatures(t); }
   for (const f of FISHES) drawFish(f, t);
   outline(t);
   if (D) { drawArms(); drawMotes(t); drawBubbles(); }
@@ -1444,7 +1584,7 @@ function computeGrid() {
   const L = LAMP.level, d = TANKST.dirt;
   if (D) {
     const kf = 0.22 + 0.78 * L, kr = kf * (1 - 0.22 * d), kg = kf * (1 - 0.04 * d), kb = kf + (1 - kf) * 0.22;
-    const kbb = kb * (1 - 0.30 * d);
+    const kbb = kb * (1 - 0.30 * d), tn = THEME.tint || [1, 1, 1];
     // alone: attorno a un pesce si toglie il rumore di fondo, cosi' la sagoma si legge
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const o = owner[r * COLS + c]; if (o !== FISH && o !== FIN) continue;
@@ -1456,7 +1596,7 @@ function computeGrid() {
     for (let i = 0; i < n; i++) {
       if (chars[i] === 0) continue;
       const o = owner[i], m = (o === FISH || o === FIN) ? 1.25 : o === ARMK ? 0.8 : (o === 6 || o === 7) ? 1.0 : (o === BACK || o === PLANT) ? 0.72 : 0.8;
-      ink[i * 3] = Math.min(ink[i * 3] * kr * m, 1); ink[i * 3 + 1] = Math.min(ink[i * 3 + 1] * kg * m, 1); ink[i * 3 + 2] = Math.min(ink[i * 3 + 2] * kbb * m, 1);
+      ink[i * 3] = Math.min(ink[i * 3] * kr * m * tn[0], 1); ink[i * 3 + 1] = Math.min(ink[i * 3 + 1] * kg * m * tn[1], 1); ink[i * 3 + 2] = Math.min(ink[i * 3 + 2] * kbb * m * tn[2], 1);
     }
   } else {
     const kf = 0.2 + 0.8 * L;
@@ -1497,8 +1637,9 @@ function paint() {
   const L = LAMP.level, d = TANKST.dirt, { cl, cr, rt, rb } = LY;
   const y0 = (rt + 1) * CH, y1 = rb * CH, x0 = (cl + 1) * CW, x1 = cr * CW;
   const g = ctx.createLinearGradient(0, y0, 0, y1);
-  const top = [lerp(2, 10, L) * (1 - 0.3 * d), lerp(8, 52, L) * (1 - 0.1 * d), lerp(18, 84, L) * (1 - 0.4 * d)];
-  const bot = [lerp(1, 3, L), lerp(4, 16, L) * (1 - 0.1 * d), lerp(10, 36, L) * (1 - 0.3 * d)];
+  const wt = THEME.water ? THEME.water[0] : [10, 52, 84], wb = THEME.water ? THEME.water[1] : [3, 16, 36];
+  const top = [lerp(wt[0] * 0.2, wt[0], L) * (1 - 0.3 * d), lerp(wt[1] * 0.154, wt[1], L) * (1 - 0.1 * d), lerp(wt[2] * 0.214, wt[2], L) * (1 - 0.4 * d)];
+  const bot = [lerp(wb[0] * 0.33, wb[0], L), lerp(wb[1] * 0.25, wb[1], L) * (1 - 0.1 * d), lerp(wb[2] * 0.28, wb[2], L) * (1 - 0.3 * d)];
   g.addColorStop(0, `rgb(${top[0] | 0},${top[1] | 0},${top[2] | 0})`); g.addColorStop(1, `rgb(${bot[0] | 0},${bot[1] | 0},${bot[2] | 0})`);
   ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
@@ -1522,8 +1663,8 @@ function paint() {
 }
 function resize() {
   const cw = Math.max(320, window.innerWidth || 1280), chh = Math.max(240, window.innerHeight || 720);
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  CW = clamp(Math.round(cw / DETAIL_COLS[DETAIL - 1]), 4, 14); CH = Math.round(CW * 1.5);
+  dpr = RES || Math.min(window.devicePixelRatio || 1, DETAIL >= 5 ? 3 : 2);
+  CW = clamp(Math.round(cw / DETAIL_COLS[DETAIL - 1]), 2, 14); CH = Math.round(CW * 1.5);
   COLS = Math.ceil(cw / CW); ROWS = Math.ceil(chh / CH); W = COLS * CW; H = ROWS * CH;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1594,8 +1735,10 @@ const HELP = [
   ' D        luce automatica con l\'orologio del PC (giorno/notte)',
   ' C        pulisci l\'acqua e aspira i residui',
   ' O        ossigeno: bolle abbondanti per 20 secondi',
-  ' M        cambia tema: acquario / terminale nero (solo pesci) / verde / ambra / bianco',
-  ' + e -    piu\' o meno caratteri (dettaglio). Se scatta, premi -',
+  ' M        cambia tema: 6 acquari (giorno, tramonto, notte, laguna, abisso, vaporwave)',
+  '           e 7 terminali (nero, verde, ambra, bianco, ciano, rosa, matrix)',
+  ' + e -    piu\' o meno caratteri (6 livelli, "folle" e\' pesantissimo). Se scatta, premi -',
+  ' Q        risoluzione del disegno: automatica / 1x / 2x / 3x',
   ' N        mostra i nomi    I  pannello info pesci',
   ' K        mostra/nascondi i pulsanti laterali (per lo smartphone)',
   ' E        esporta (regala) un pesce a un amico    J  importa un pesce',
@@ -1631,6 +1774,7 @@ function handleKey(key, e) {
     case 'r': ok(); if (performance.now() - resetArm < 3000) { resetArm = 0; resetAll(); } else { resetArm = performance.now(); toast('Premi R ancora entro 3 secondi per azzerare l\'acquario.'); } break;
     case 'm': ok(); setTheme((THEMES.indexOf(THEME) + 1) % THEMES.length); break;
     case 'k': ok(); setPanel(!PANEL); break;
+    case 'q': ok(); setRes(); break;
     case 'e': ok(); exportDialog(); break;
     case 'j': ok(); importDialog(); break;
     case '+': case '=': ok(); setDetail(DETAIL + 1); break;
@@ -1676,6 +1820,7 @@ function buildPanel() {
   grp('Ambiente');
   add(body, 'Luce', key('l'), () => LAMP.on && !LAMP.auto); add(body, 'Luce auto', key('d'), () => LAMP.auto); add(body, 'Tema', key('m'));
   r = row('srow'); add(r, 'Dett. +', key('+')); add(r, 'Dett. -', key('-'));
+  add(body, 'Risoluzione', key('q'));
   add(body, 'Tempo x1/4/16/60', key('t'), () => TANKST.timeScale > 1); add(body, 'Pausa', key('p'), () => TANKST.paused);
   grp('Info');
   add(body, 'Info pesci', key('i'), () => TANKST.info); add(body, 'Nomi', key('n'), () => TANKST.names); add(body, 'Guida', key('h'), () => TANKST.helpOn); add(body, 'Schermo intero', key('g'));
@@ -1783,7 +1928,8 @@ function checkHashGift() {
 window.AQ = { serialize, restore: restoreState, toast, setAccount, userName: () => ACCOUNT.name };
 
 function setTheme(i) { THEME = THEMES[i]; layout(); buildBase(); prefsSave(); toast('Tema: ' + THEME.nome); }
-function setDetail(n) { n = clamp(n, 1, 4); if (n === DETAIL) { toast('Dettaglio gia\' al ' + (n === 4 ? 'massimo' : 'minimo') + '.'); return; } DETAIL = n; resize(); prefsSave(); toast('Dettaglio caratteri: ' + DETAIL_NAMES[n - 1] + ' (' + COLS + 'x' + ROWS + ')'); }
+function setRes() { RES = (RES + 1) % 4; resize(); prefsSave(); toast('Risoluzione: ' + (RES ? RES + 'x' : 'automatica') + ' (' + cv.width + 'x' + cv.height + ' px)'); }
+function setDetail(n) { n = clamp(n, 1, DETAIL_COLS.length); if (n === DETAIL) { toast('Dettaglio gia\' al ' + (n === DETAIL_COLS.length ? 'massimo' : 'minimo') + '.'); return; } DETAIL = n; resize(); prefsSave(); toast('Dettaglio caratteri: ' + DETAIL_NAMES[n - 1] + ' (' + COLS + 'x' + ROWS + ')'); }
 function bindEvents() {
   cv.addEventListener('pointermove', e => { lastPtr.x = e.clientX; lastPtr.y = e.clientY; lastPtr.inside = true; });
   cv.addEventListener('pointerleave', () => { lastPtr.inside = false; });
@@ -1810,7 +1956,7 @@ function updateHud() {
   const q = Math.round((1 - TANKST.dirt) * 100);
   const lamp = LAMP.auto ? 'auto' : (LAMP.on ? 'accesa' : 'spenta');
   document.getElementById('hl').textContent = `ACQUARIO  ·  giorno ${days}  ·  pesci ${FISHES.length}/${MAXFISH}  ·  acqua ${q}%  ·  stress ${Math.round(TANKST.stress * 100)}%`;
-  document.getElementById('hr').textContent = `25.0°C  ·  luce ${lamp}  ·  dettaglio ${DETAIL}/4  ·  ${fpsShown} fps  ·  tempo x${TANKST.timeScale}${TANKST.paused ? '  ·  PAUSA' : ''}  ·  bocconi ${TANKST.bites}  ·  xp ${Math.floor(TANKST.xp)}`;
+  document.getElementById('hr').textContent = `25.0°C  ·  luce ${lamp}  ·  dettaglio ${DETAIL}/${DETAIL_COLS.length} (${dpr}x)  ·  ${fpsShown} fps  ·  tempo x${TANKST.timeScale}${TANKST.paused ? '  ·  PAUSA' : ''}  ·  bocconi ${TANKST.bites}  ·  xp ${Math.floor(TANKST.xp)}`;
   refreshPanel();
   if (TANKST.info) {
     const rows = FISHES.map(f => {
@@ -1831,9 +1977,9 @@ function frame(now) {
       if (n === 6) acc = 0;
       stepBio(dt);
     }
-    if (!(renderEvery === 2 && (frameNo++ & 1))) {
+    if (renderEvery === 1 || (frameNo++ % renderEvery) === 0) {
       const w0 = performance.now(); computeGrid(); paint(); fpsCount++;
-      workEma = workEma * 0.9 + (performance.now() - w0) * 0.1; renderEvery = workEma > 14 ? 2 : (workEma < 9 ? 1 : renderEvery);
+      workEma = workEma * 0.9 + (performance.now() - w0) * 0.1; renderEvery = workEma > 34 ? 3 : workEma > 14 ? 2 : (workEma < 9 ? 1 : renderEvery);
     }
   } catch (err) { // un errore non deve mai fermare l'acquario
     if (!frame.warned) { frame.warned = true; console.error(err); }
