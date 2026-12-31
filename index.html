@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Acquario ASCII</title>
+<meta name="theme-color" content="#000000">
+<!-- icona della tab: inline (funziona anche aprendo il file da solo). Stessa icona in favicon.svg -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Cellipse cx='28' cy='32' rx='19' ry='13'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2306121f'/%3E%3Cpath d='M44 32 58 19v26z' fill='%23ff7a16'/%3E%3Cellipse cx='28' cy='32' rx='19' ry='13' fill='%23ff7a16'/%3E%3Cg clip-path='url(%23b)' fill='%23fff'%3E%3Crect x='19' y='15' width='4.5' height='34'/%3E%3Crect x='33' y='15' width='3.5' height='34'/%3E%3C/g%3E%3Ccircle cx='15.5' cy='29' r='2.4' fill='%23101018'/%3E%3Cpath d='M6 50q6-3 10 0t10 0t10 0' stroke='%236aa8e0' stroke-width='2' fill='none' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none}
 canvas{position:fixed;left:0;top:0;display:block;cursor:crosshair}
@@ -19,6 +22,44 @@ canvas{position:fixed;left:0;top:0;display:block;cursor:crosshair}
   color:#cfe3ff;padding:16px 22px;border-radius:4px;display:none;white-space:pre;line-height:1.55;pointer-events:none}
 #bar{position:fixed;left:0;right:0;bottom:4px;text-align:center;color:rgba(150,175,205,.7);pointer-events:none;
   transition:opacity 1.5s;text-shadow:0 0 6px #000}
+/* ---- pannello laterale (nascondibile) ---- */
+:root{--pw:0px}
+#side{position:fixed;right:0;top:30px;bottom:0;display:flex;align-items:flex-start;z-index:5;pointer-events:none}
+#side>*{pointer-events:auto}
+#sideToggle{width:26px;height:58px;margin-top:6px;padding:0;font:inherit;font-size:16px;color:#cfe3ff;background:rgba(8,16,28,.78);
+  border:1px solid rgba(110,150,200,.35);border-right:0;border-radius:6px 0 0 6px;cursor:pointer;touch-action:manipulation}
+#sideBody{width:158px;max-height:calc(100% - 8px);overflow-y:auto;overscroll-behavior:contain;padding:6px 6px 10px;box-sizing:border-box;
+  background:rgba(6,12,22,.80);border:1px solid rgba(110,150,200,.30);border-right:0;border-radius:0 0 0 6px;scrollbar-width:thin}
+#side.closed #sideBody{display:none}
+.sg{color:rgba(150,175,205,.65);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:8px 2px 4px}
+.sg:first-child{margin-top:2px}
+.sb{display:block;width:100%;margin:0 0 4px;padding:8px 8px;min-height:34px;font:inherit;text-align:left;color:#cfe3ff;background:rgba(14,26,44,.85);
+  border:1px solid rgba(110,150,200,.30);border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sb:hover{border-color:rgba(160,200,255,.7)}
+.sb:active{background:rgba(60,100,160,.55)}
+.sb.on{border-color:#7fe0a8;color:#c9ffe0}
+.sb small{opacity:.6;float:right;font-size:10px;margin-top:1px}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.srow .sb{margin:0 0 4px;padding:8px 5px;text-align:center}
+.sp3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.sp3 .sb{margin:0 0 4px;padding:8px 2px;text-align:center;font-size:11px}
+#acct{color:#9fb8d8;font-size:11px;margin:0 2px 5px;word-break:break-word}
+body.panel-open #info{right:calc(var(--pw) + 40px)}
+@media (pointer:coarse){#bar{display:none}}
+/* ---- finestre (esporta / importa) ---- */
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:20;-webkit-user-select:text;user-select:text}
+#modal.show{display:flex}
+#dlg{width:min(520px,92vw);max-height:86vh;overflow:auto;background:rgba(6,12,22,.97);border:1px solid rgba(110,150,200,.55);border-radius:5px;
+  color:#cfe3ff;padding:14px 16px;line-height:1.5}
+#dlg h3{margin:0 0 8px;font:inherit;font-size:14px;color:#fff;letter-spacing:.06em}
+#dlg p{margin:6px 0;color:#9fb8d8}
+#dlg textarea{width:100%;box-sizing:border-box;height:90px;resize:vertical;font:inherit;color:#e8f2ff;background:#02060c;border:1px solid rgba(110,150,200,.4);border-radius:3px;padding:6px}
+#dlg .sb{display:inline-block;width:auto;margin:6px 6px 0 0;padding:8px 12px}
+#dlg .sb.go{border-color:#7fe0a8}
+#dlg .sb.warn{border-color:#e08a7f}
+#dlg .sb:disabled{opacity:.35;cursor:default}
+#dlg .fl{display:block;width:100%;text-align:left;margin:0 0 4px}
+.okm{color:#7fe0a8}.errm{color:#ff9d8a}
 </style>
 </head>
 <body>
@@ -27,7 +68,11 @@ canvas{position:fixed;left:0;top:0;display:block;cursor:crosshair}
 <div id="toasts" class="mono"></div>
 <div id="info" class="mono"></div>
 <div id="help" class="mono"></div>
-<div id="bar" class="mono">H = guida &middot; M tema &middot; +/- dettaglio &middot; A pesce &middot; F cibo &middot; B batti il vetro &middot; L luce &middot; C pulisci &middot; I info pesci</div>
+<div id="bar" class="mono">H = guida &middot; K pannello &middot; M tema &middot; +/- dettaglio &middot; A pesce &middot; F cibo &middot; B batti il vetro &middot; L luce &middot; C pulisci &middot; E esporta &middot; J importa</div>
+<div id="side" class="mono closed"><button id="sideToggle" type="button" tabindex="-1" aria-label="Mostra/nascondi comandi">&#8249;</button><div id="sideBody"></div></div>
+<div id="modal" class="mono"><div id="dlg"></div></div>
+<!-- Firebase: inserisci qui la tua configurazione (vedi firebase-config.js) -->
+<script src="firebase-config.js"></script>
 <script>
 'use strict';
 /* Acquario ASCII — sviluppato dal motore di "01 Clownfish & anemone" (ASCII Lab, sapozhkov).
@@ -69,6 +114,7 @@ function mul3(A, B) { const o = new Array(9); for (let i = 0; i < 3; i++) for (l
 const C3 = (r, g, b) => [r / 255, g / 255, b / 255];
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const mulc = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+function hsv(h, sa, v) { h = mod(h, 1) * 6; const i = Math.floor(h), f = h - i, p = v * (1 - sa), q = v * (1 - sa * f), t = v * (1 - sa * (1 - f)); return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6]; }
 
 // =====================================================================================
 //  Vasca e fisica del mondo
@@ -155,6 +201,35 @@ function paintButterfly(s, v) {
   const e = ease((v + 0.7) / 1.6);
   return [0, ...mixc(C3(255, 252, 225), C3(255, 205, 30), e)];
 }
+// ---- specie RARE: non si comprano, "arrivano" da sole quando hai accumulato abbastanza xp / ore di osservazione
+function paintImperial(s, v) {
+  if (s > 0.07 && s < 0.14) return [2, ...C3(8, 14, 60)];
+  const k = Math.sin(s * 24 + v * 5.5), e = ease((v + 0.7) / 1.6);
+  if (s > 0.88) return [0, ...C3(255, 214, 60)];
+  return [0, ...(k > 0.15 ? C3(255, 224, 70) : mixc(C3(34, 78, 200), C3(10, 26, 110), e))];
+}
+function paintMandarin(s, v) {
+  const n = Math.sin(s * 34 + v * 7) + Math.sin(s * 19 - v * 11 + 1.3);
+  let c = n > 0.9 ? C3(255, 128, 24) : n < -1.0 ? C3(40, 215, 150) : mixc(C3(30, 110, 235), C3(10, 50, 170), ease((v + 0.7) / 1.6));
+  if (v < -0.55) c = mixc(c, C3(255, 235, 210), 0.5);
+  return [0, ...c];
+}
+function paintOpal(s, v) { const e = ease((v + 0.7) / 1.6); return [0, ...mulc(hsv(0.55 + s * 0.9 + v * 0.12, 0.42, 1), 1 - 0.25 * e)]; }
+function paintGold(s, v) {
+  const e = ease((v + 0.7) / 1.6); let c = mixc(C3(255, 236, 120), C3(236, 150, 10), e);
+  if (Math.abs(v - 0.05) < 0.09 && s > 0.2 && s < 0.9) c = C3(255, 252, 215);
+  return [0, ...c];
+}
+const RARE_SPECIES = [
+  { id: 'imperial', nome: 'Pesce angelo imperatore', scale: 0.85, hy: 1.7, hz: 0.7, spd: 0.85, cruise: 0.45, school: false, maxCm: 38, rare: true,
+    zone: { x: [-2.7, 2.7], y: [-0.6, 0.8], z: [-0.7, 0.8] }, paint: paintImperial, fin: finSet(C3(255, 214, 50), C3(20, 40, 150), C3(255, 250, 200)), tail: finSet(C3(255, 214, 50), C3(20, 40, 150), C3(255, 250, 200)) },
+  { id: 'mandarin', nome: 'Pesce mandarino', scale: 0.50, hy: 0.9, hz: 0.9, spd: 0.8, cruise: 0.4, school: false, maxCm: 6, rare: true,
+    zone: { x: [-2.6, 2.6], y: [-1.0, -0.2], z: [-0.7, 0.8] }, paint: paintMandarin, fin: finSet(C3(40, 170, 255), C3(10, 40, 150), C3(210, 240, 255)), tail: finSet(C3(255, 140, 30), C3(10, 40, 150), C3(255, 230, 170)) },
+  { id: 'opal', nome: 'Pesce opale', scale: 0.80, hy: 1.2, hz: 0.85, spd: 1.0, cruise: 0.55, school: false, maxCm: 24, rare: true, shimmer: true,
+    zone: { x: [-2.8, 2.8], y: [-0.7, 0.9], z: [-0.8, 0.9] }, paint: paintOpal, fin: finSet(C3(200, 170, 255), C3(90, 60, 170), C3(255, 255, 255)), tail: finSet(C3(170, 230, 255), C3(90, 60, 170), C3(255, 255, 255)) },
+  { id: 'golden', nome: 'Re dorato', scale: 0.95, hy: 1.25, hz: 0.85, spd: 1.0, cruise: 0.5, school: false, maxCm: 45, rare: true, shimmer: true,
+    zone: { x: [-2.8, 2.8], y: [-0.6, 0.9], z: [-0.8, 0.9] }, paint: paintGold, fin: finSet(C3(255, 200, 40), C3(170, 100, 0), C3(255, 250, 190)), tail: finSet(C3(255, 200, 40), C3(170, 100, 0), C3(255, 250, 190)) },
+];
 const SPECIES = [
   { id: 'clown', nome: 'Pesce pagliaccio', scale: 0.72, hy: 1.0, hz: 1.0, spd: 1.0, cruise: 0.55, school: false, home: true, maxCm: 11,
     zone: { x: [-2.8, 2.8], y: [-0.9, 0.3], z: [-0.7, 0.8] }, paint: paintClown, fin: finSet(mixc(ORANGE, FACE, 0.06), DARK, RIMC), tail: finSet(mixc(ORANGE, FACE, 0.06), DARK, RIMC) },
@@ -169,6 +244,40 @@ const SPECIES = [
   { id: 'butter', nome: 'Pesce farfalla', scale: 0.72, hy: 1.55, hz: 0.75, spd: 0.9, cruise: 0.5, school: false, maxCm: 18,
     zone: { x: [-2.8, 2.8], y: [-0.9, 0.4], z: [-0.7, 0.9] }, paint: paintButterfly, fin: finSet(C3(255, 200, 20), C3(40, 30, 30), C3(255, 245, 200)), tail: finSet(C3(255, 200, 20), C3(40, 30, 30), C3(255, 245, 200)) },
 ];
+const N_BASE = SPECIES.length; // i primi 6 sono quelli "normali" (tasti 1..6)
+SPECIES.push(...RARE_SPECIES);
+const speciesIndex = id => typeof id === 'number' ? (SPECIES[id] ? id : -1) : SPECIES.findIndex(x => x.id === id);
+
+// ---- EVOLUZIONI strambe: quando un pesce arriva al massimo della crescita puo' (a caso) mutare.
+// Ogni "tratto" e' un effetto grafico; ogni specie ha le sue mutazioni con un nome tutto suo.
+const STEEL = finSet(C3(92, 104, 128), C3(20, 24, 40), C3(255, 255, 255));
+const TRAITS = {
+  blades: { fin: STEEL, tail: STEEL, solid: true, pect: 1.5 },      // lame al posto delle pinne
+  crown: {},                                              // corona
+  eye3: {},                                               // terzo occhio sulla fronte
+  spiky: { inflate: [1.35, 1.5] },                        // gonfio e pieno di aculei
+  fire: { solid: true },                                  // pinne di fuoco
+  rainbow: {},                                            // corpo arcobaleno
+  ninja: {},                                              // fascia rossa col nastro
+  wings: { pect: 2.8, pectFin: finSet(C3(255, 130, 210), C3(120, 40, 170), C3(255, 235, 250)) }, // ali di farfalla
+  whiskers: {},                                           // baffoni
+};
+const EVOS = {
+  clown: [{ id: 'blades', nome: 'Pesce pagliaccio coi coltelli' }, { id: 'crown', nome: 'Pesce pagliaccio re' }],
+  tang: [{ id: 'eye3', nome: 'Chirurgo blu a tre occhi' }, { id: 'spiky', nome: 'Chirurgo blu istrice' }],
+  ytang: [{ id: 'fire', nome: 'Chirurgo giallo infuocato' }, { id: 'blades', nome: 'Chirurgo giallo con le sciabole' }],
+  chromis: [{ id: 'rainbow', nome: 'Cromide arcobaleno' }, { id: 'whiskers', nome: 'Cromide coi baffoni' }],
+  damsel: [{ id: 'ninja', nome: 'Damigella ninja' }, { id: 'spiky', nome: 'Damigella porcospino' }],
+  butter: [{ id: 'wings', nome: 'Pesce farfalla con le ali vere' }, { id: 'whiskers', nome: 'Pesce farfalla coi baffoni' }, { id: 'crown', nome: 'Pesce farfalla imperatore' }],
+};
+const EVO_PROB = 0.5;          // probabilita' che un pesce arrivato al massimo muti
+const EVO_DELAY = [25, 90];    // dopo quanti secondi (di gioco) dalla maturita' massima avviene la mutazione
+const evoDef = (sp, id) => (EVOS[sp.id] || []).find(e => e.id === id) || null;
+
+// ---- RARI: soglie. Basta UNA delle due (xp oppure ore di osservazione), poi tira un dado ogni RARE_CHECK secondi.
+const RARE_CFG = { firstXp: 400, firstHours: 1.5, nextXp: [500, 900], nextHours: [2, 4], chance: 0.5, check: 20, extraSlots: 2 };
+const XP_PER_MIN = 3, XP_BITE = 4, XP_STAGE = 30, XP_EVO = 100;
+
 const NAMES = ['Nemo', 'Dory', 'Bolla', 'Guizzo', 'Ciccio', 'Pinna', 'Sole', 'Luna', 'Fiocco', 'Briciola', 'Coral', 'Argo', 'Ariel', 'Pepe', 'Zaffiro', 'Mango', 'Tango', 'Lampo', 'Perla', 'Nuvola', 'Gilda', 'Rocco', 'Mimi', 'Tritone', 'Spruzzo', 'Fuffy'];
 
 // geometria condivisa del corpo, precalcolata (colori per specie)
@@ -210,24 +319,27 @@ const THEMES = [
   { id: 'ambra', nome: 'Terminale ambra', decor: false, mono: [1.0, 0.70, 0.18], glow: [0.45, 0.65] },
   { id: 'bianco', nome: 'Terminale bianco e nero', decor: false, mono: [0.92, 0.94, 0.96], glow: [0.3, 0.4] }];
 const DETAIL_COLS = [140, 210, 290, 380], DETAIL_NAMES = ['normale', 'alta', 'molto alta', 'massima'];
-let THEME = THEMES[0], DETAIL = 2;
+let THEME = THEMES[0], DETAIL = 2, PANEL = null;
 const PREFS_KEY = 'acquario-ascii-prefs';
-function prefsSave() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: THEME.id, detail: DETAIL })); } catch (e) { /* nessun problema */ } }
+function prefsSave() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: THEME.id, detail: DETAIL, panel: PANEL })); } catch (e) { /* nessun problema */ } }
 function prefsLoad() {
   try {
     if (typeof localStorage === 'undefined') return; const j = localStorage.getItem(PREFS_KEY); if (!j) return; const d = JSON.parse(j);
     const t = THEMES.find(x => x.id === d.theme); if (t) THEME = t;
     if (Number.isInteger(d.detail) && d.detail >= 1 && d.detail <= 4) DETAIL = d.detail;
+    if (typeof d.panel === 'boolean') PANEL = d.panel;
   } catch (e) { /* ignora preferenze rovinate */ }
 }
-const TANKST = { dirt: 0.05, stress: 0, timeScale: 1, paused: false, bites: 0, created: Date.now(), air: 0, names: false, info: false, helpOn: false };
+const TANKST = { dirt: 0.05, stress: 0, timeScale: 1, paused: false, bites: 0, created: Date.now(), air: 0, names: false, info: false, helpOn: false,
+  xp: 0, playSec: 0, rareXpAt: RARE_CFG.firstXp, rareSecAt: RARE_CFG.firstHours * 3600, rareCheck: RARE_CFG.check };
 let T = -WARM * STEP, nextId = 1, hudOn = true;
-const SAVE_KEY = 'acquario-ascii-v1';
+const SAVE_KEY = 'acquario-ascii-v1'; // stessa chiave della versione base: i vecchi salvataggi si caricano
 const GROW_MEAL = 0.022, GROW_TIME = 1 / 2400;
 const fscale = f => f.sp.scale * (0.6 + 0.6 * f.g);
 const stageOf = g => g < 0.34 ? 0 : g < 0.67 ? 1 : g < 1 ? 2 : 3;
 const STAGES = ['Piccolo', 'Giovane', 'Adulto', 'Maturo'];
 const cmOf = f => f.sp.maxCm * (0.45 + 0.55 * f.g);
+const nomeOf = f => { const e = f.evo && evoDef(f.sp, f.evo); return e ? e.nome : f.sp.nome; };
 
 function randIn(z) { return [rnd(z.x[0], z.x[1]), rnd(z.y[0], z.y[1]), rnd(z.z[0], z.z[1])]; }
 function pickWp(f) {
@@ -244,7 +356,9 @@ function newFish(si, o) {
   const f = { id: nextId++, si, sp, name, g: o.g != null ? o.g : 0, hunger: o.hunger != null ? o.hunger : 0.3, meals: o.meals || 0, age: o.age || 0,
     p: start.slice(), pp: start.slice(), a: Math.random() * TAU, th: 0, v: 0, e: 0.3, phi: Math.random() * TAU, hz: 0.8, spin: 0, slowing: 0, speed: 0,
     wp: start.slice(), wait: 0, mode: 'wander', startle: 0, flee: [0, 0, 0], scare: 0, stare: 0, stareCd: 0, chew: 0, circ: 0, tOff: Math.random() * 50,
-    off: [rnd(-0.6, 0.6), rnd(-0.4, 0.4), rnd(-0.5, 0.5)], sleepSpot: null, asleep: false, stage: 0 };
+    off: [rnd(-0.6, 0.6), rnd(-0.4, 0.4), rnd(-0.5, 0.5)], sleepSpot: null, asleep: false, stage: 0,
+    evo: o.evo && evoDef(sp, o.evo) ? o.evo : null, evoRolled: !!o.evoRolled || !!sp.rare || !(EVOS[sp.id]), evoPend: null, metaFx: 0, rareFx: 0, gift: o.from || null };
+  if (f.evo) f.evoRolled = true;
   f.stage = stageOf(f.g);
   pickWp(f);
   FISHES.push(f);
@@ -270,14 +384,14 @@ function poseOf(f) { return { yaw: Math.PI - f.a + 0.05 * (0.4 + f.e) * Math.sin
 function eatFood(f, food, at) {
   const i = FOODS.indexOf(food); if (i >= 0) FOODS.splice(i, 1);
   f.hunger = Math.max(0, f.hunger - 0.22); f.meals++; f.chew = 0.55; f.circ = 0; TANKST.bites++;
-  f.g = Math.min(1, f.g + GROW_MEAL * growthMult(f));
+  f.g = Math.min(1, f.g + GROW_MEAL * growthMult(f)); TANKST.xp += XP_BITE;
   CRUMBS.push({ x: at[0], y: at[1], z: at[2], t0: T });
   checkStage(f);
 }
 function growthMult(f) { return clamp((1 - 0.7 * f.hunger) * (1 - 0.6 * TANKST.dirt) * (1 - 0.5 * TANKST.stress), 0.1, 1); }
 function checkStage(f) {
   const s = stageOf(f.g);
-  if (s > f.stage) { f.stage = s; toast(`${f.name} (${f.sp.nome}) e' cresciuto: ora e' ${STAGES[s].toLowerCase()}!`); }
+  if (s > f.stage) { f.stage = s; TANKST.xp += XP_STAGE; toast(`${f.name} (${nomeOf(f)}) e' cresciuto: ora e' ${STAGES[s].toLowerCase()}!`); }
 }
 
 function stepFish(f, dt) {
@@ -287,7 +401,7 @@ function stepFish(f, dt) {
   const dir = [Math.cos(f.a) * cth, Math.sin(f.th), Math.sin(f.a) * cth];
   const mo = 0.45 * fsc;
   const mouth = [p[0] + mo * dir[0], p[1] + mo * dir[1], p[2] + mo * dir[2]];
-  if (f.scare > 0) f.scare -= dt; if (f.stareCd > 0) f.stareCd -= dt; if (f.chew > 0) f.chew -= dt;
+  if (f.scare > 0) f.scare -= dt; if (f.stareCd > 0) f.stareCd -= dt; if (f.chew > 0) f.chew -= dt; if (f.metaFx > 0) f.metaFx -= dt; if (f.rareFx > 0) f.rareFx -= dt;
   const sleepy = LAMP.level < 0.3;
   let mode = 'wander', tgt = [p[0], p[1], p[2]], want = 0.3, food = null;
   if (f.startle > 0) { mode = 'flee'; f.startle -= dt; tgt = f.flee; want = 2.2; }
@@ -415,7 +529,11 @@ function stepBio(dtReal) {
     f.age += dt; f.hunger = clamp(f.hunger + dt / 900, 0, 1);
     f.g = Math.min(1, f.g + dt * GROW_TIME * growthMult(f) * (f.hunger < 0.9 ? 1 : 0.2));
     checkStage(f);
+    if (f.g >= 1 && !f.evoRolled) rollEvo(f);
+    if (f.evoPend) { f.evoPend.t -= dt; if (f.evoPend.t <= 0) evolve(f); }
   }
+  TANKST.playSec += dtReal; TANKST.xp += dtReal * XP_PER_MIN / 60;
+  TANKST.rareCheck -= dtReal; if (TANKST.rareCheck <= 0) { TANKST.rareCheck = RARE_CFG.check; maybeRare(false); }
   const waste = 0.00002 * n * (n > 10 ? 1.5 : 1);
   TANKST.dirt = clamp(TANKST.dirt + (waste - (0.00005 + 0.0008 * TANKST.dirt)) * dt, 0, 1);
   TANKST.stress = clamp(TANKST.stress - dtReal / 120 + (TANKST.dirt > 0.7 ? 0.002 * dtReal : 0), 0, 1);
@@ -427,16 +545,54 @@ function stepBio(dtReal) {
   LAMP.level += clamp(LAMP.target - LAMP.level, -0.4 * dtReal, 0.4 * dtReal);
 }
 
+// ---- evoluzione strampalata
+function rollEvo(f) {
+  f.evoRolled = true; const list = EVOS[f.sp.id]; if (!list || f.evo) return;
+  if (Math.random() < EVO_PROB) {
+    const e = list[Math.floor(Math.random() * list.length)];
+    f.evoPend = { id: e.id, t: rnd(EVO_DELAY[0], EVO_DELAY[1]) };
+    toast(`${f.name} ha raggiunto la maturita' massima... e' un po' agitato.`);
+  }
+}
+function evolve(f, id) {
+  id = id || (f.evoPend && f.evoPend.id); f.evoPend = null; if (!id || !evoDef(f.sp, id)) return;
+  f.evo = id; f.evoRolled = true; f.metaFx = 3.2; TANKST.xp += XP_EVO;
+  for (let i = 0; i < 18; i++) BUBBLES.push({ x: f.p[0] + rnd(-0.3, 0.3), y: f.p[1] + rnd(-0.1, 0.2), z: f.p[2] + rnd(-0.2, 0.2), vy: rnd(0.4, 0.9), ph: rnd(0, TAU), sz: Math.floor(Math.random() * 3) });
+  toast(`${f.name} si e' evoluto: ora e' un "${nomeOf(f)}"!`);
+}
+// ---- pesci rari
+function scheduleRare() {
+  TANKST.rareXpAt = TANKST.xp + rnd(RARE_CFG.nextXp[0], RARE_CFG.nextXp[1]);
+  TANKST.rareSecAt = TANKST.playSec + rnd(RARE_CFG.nextHours[0], RARE_CFG.nextHours[1]) * 3600;
+}
+function maybeRare(force) {
+  if (!force) { if (!(TANKST.xp >= TANKST.rareXpAt || TANKST.playSec >= TANKST.rareSecAt)) return; if (Math.random() > RARE_CFG.chance) return; }
+  if (FISHES.length >= MAXFISH + RARE_CFG.extraSlots) return; // vasca troppo piena: riprovo piu' tardi
+  spawnRare();
+}
+function spawnRare(id) {
+  const owned = new Set(FISHES.filter(f => f.sp.rare).map(f => f.sp.id));
+  let pool = RARE_SPECIES.filter(x => !owned.has(x.id)); if (!pool.length) pool = RARE_SPECIES;
+  const sp = id ? SPECIES[speciesIndex(id)] : pool[Math.floor(Math.random() * pool.length)];
+  const f = newFish(speciesIndex(sp.id), { g: rnd(0.55, 0.8), hunger: 0.2, pos: [rnd(-0.8, 0.8), BOX.y[1] - 0.1, rnd(-0.5, 0.5)] });
+  f.rareFx = 6;
+  for (let i = 0; i < 14; i++) BUBBLES.push({ x: f.p[0] + rnd(-0.3, 0.3), y: f.p[1] + rnd(-0.2, 0.1), z: f.p[2] + rnd(-0.2, 0.2), vy: rnd(0.4, 0.9), ph: rnd(0, TAU), sz: Math.floor(Math.random() * 3) });
+  toast(`Che meraviglia! E' arrivato un pesce raro: ${f.name}, ${sp.nome.toLowerCase()}!`);
+  scheduleRare(); return f;
+}
+
 // azioni dell'utente
 function addFish(si) {
   if (FISHES.length >= MAXFISH) { toast(`Acquario pieno (${MAXFISH} pesci). Rimuovine uno con X.`); return; }
-  if (si == null) si = Math.floor(Math.random() * SPECIES.length);
+  if (si == null) si = Math.floor(Math.random() * N_BASE);
   const f = newFish(si, { g: 0, hunger: 0.3, pos: [rnd(-1, 1), BOX.y[1] - 0.1, rnd(-0.6, 0.6)] });
   toast(`Nuovo arrivo: ${f.name}, ${f.sp.nome.toLowerCase()} (${f.sp.maxCm * 0.45 | 0} cm)`);
   if (FISHES.length > 10) toast('Attenzione: acquario affollato, l\'acqua si sporca piu\' in fretta.');
 }
 function removeFish() {
-  if (!FISHES.length) return; const f = FISHES.pop(); toast(`${f.name} e' stato spostato in un'altra vasca.`);
+  if (!FISHES.length) return;
+  let i = FISHES.length - 1; while (i > 0 && FISHES[i].sp.rare) i--; // i rari si tolgono solo se non c'e' altro
+  const f = FISHES.splice(i, 1)[0]; toast(`${f.name} e' stato spostato in un'altra vasca.`);
 }
 function dropFood(wx) {
   if (FOODS.length >= MAXFOOD) { toast('Troppo cibo in vasca: aspetta che lo mangino o pulisci con C.'); return; }
@@ -797,7 +953,7 @@ function resetBaseTargets() { /* le variabili di lavoro vengono create da alloc(
 let FA = [0, 0, 0, 0, 0, 0, 0, 0, 0], FT = [0, 0, 0], REACH = new Float64Array(76), BODY_END = 0;
 function reachAt(s) { const f = clamp(s, 0, 1.5) / 0.02; const i = Math.min(Math.floor(f), 74); return REACH[i] + (REACH[i + 1] - REACH[i]) * (f - i); }
 function toView(lx, ly, lz, o) {
-  lx = lx > TAIL_ROOT ? BODY_END + lx - TAIL_ROOT : reachAt(lx + 0.45) - 0.45;
+  lx = lx > TAIL_ROOT ? BODY_END + lx - TAIL_ROOT : lx < -0.45 ? lx : reachAt(lx + 0.45) - 0.45;
   o[0] = FA[0] * lx + FA[1] * ly + FA[2] * lz + FT[0]; o[1] = FA[3] * lx + FA[4] * ly + FA[5] * lz + FT[1]; o[2] = FA[6] * lx + FA[7] * ly + FA[8] * lz + FT[2];
 }
 const _v = [0, 0, 0], _w = [0, 0, 0];
@@ -812,7 +968,23 @@ function plotFish(lx, ly, lz, qx, qy, qz, r, g, b, lum, kind, ray) {
   else gl = RAMP_G[clamp(Math.floor(Math.pow(1 - clamp(lum, 0, 1), 1.3) * (RAMP.length - 1)), 0, RAMP.length - 1)];
   chars[idx] = gl; ink[idx * 3] = r; ink[idx * 3 + 1] = g; ink[idx * 3 + 2] = b; owner[idx] = kind; zbuf[idx] = z;
 }
+let FINSOLID = false, FINPH = 0, FINFIRE = false;
+function plotGlyph(lx, ly, lz, ch, r, g, b) {
+  toView(lx, ly, lz, _v); const z = _v[2];
+  const sh = SC * CAM_D / (CAM_D + z), sx = W / 2 + sh * _v[0], sy = MIDY - sh * (_v[1] - TANK.yc);
+  const c = Math.floor(sx / CW), rr = Math.floor(sy / CH);
+  if (c < 0 || c >= COLS || rr < 0 || rr >= ROWS) return;
+  const idx = rr * COLS + c; if (z >= zbuf[idx] + 0.02) return;
+  chars[idx] = gid(ch); ink[idx * 3] = r; ink[idx * 3 + 1] = g; ink[idx * 3 + 2] = b; owner[idx] = FIN; zbuf[idx] = z;
+}
 function finPt(px, py, pz, qx, qy, qz, b, margin, rim, C) {
+  if (FINSOLID) { // pinne "piene": lame d'acciaio con riflesso che scorre, o fiamme
+    const gl = FINFIRE ? 0.5 + 0.5 * Math.sin(FINPH * 2.2 + px * 30 - py * 20) : Math.pow(Math.max(0, Math.sin(FINPH + (px - py) * 14)), 8);
+    if (b > rim) plotFish(px, py, pz, 0, 0, 0, C.rim[0], C.rim[1], C.rim[2], 1.0, FIN, false);
+    else if (b > margin) plotFish(px, py, pz, 0, 0, 0, C.edge[0], C.edge[1], C.edge[2], 0.55, FIN, false);
+    else plotFish(px, py, pz, 0, 0, 0, lerp(C.main[0], 1, gl * 0.8), lerp(C.main[1], 1, gl * 0.8), lerp(C.main[2], 1, gl * 0.8), 0.45 + 0.5 * gl, FIN, false);
+    return;
+  }
   if (b > rim) plotFish(px, py, pz, qx, qy, qz, C.rim[0], C.rim[1], C.rim[2], 0.9, FIN, true);
   else if (b > margin) plotFish(px, py, pz, qx, qy, qz, C.edge[0], C.edge[1], C.edge[2], 0.5, FIN, true);
   else plotFish(px, py, pz, qx, qy, qz, C.main[0], C.main[1], C.main[2], 0.72 + 0.2 * b, FIN, true);
@@ -820,6 +992,7 @@ function finPt(px, py, pz, qx, qy, qz, b, margin, rim, C) {
 function drawFish(f, tt) {
   const sp = f.sp, fsc = fscale(f);
   const t = tt + f.tOff;
+  const E = f.evo ? TRAITS[f.evo] : null;
   const zsh = SC * CAM_D / (CAM_D + f.p[2]);
   const Lc = 1.29 * fsc * zsh / CW;
   if (Lc < 1.2) return;
@@ -833,7 +1006,8 @@ function drawFish(f, tt) {
   BODY_END = reachAt(0.98) - 0.45;
   const { yaw, pitch } = poseOf(f);
   const M = mul3(Ry(yaw), Rz(pitch));
-  FA = [M[0] * fsc, M[1] * fsc * sp.hy, M[2] * fsc * sp.hz, M[3] * fsc, M[4] * fsc * sp.hy, M[5] * fsc * sp.hz, M[6] * fsc, M[7] * fsc * sp.hy, M[8] * fsc * sp.hz];
+  const IH = E && E.inflate ? E.inflate[0] : 1, IZ = E && E.inflate ? E.inflate[1] : 1, hyy = sp.hy * IH, hzz = sp.hz * IZ;
+  FA = [M[0] * fsc, M[1] * fsc * hyy, M[2] * fsc * hzz, M[3] * fsc, M[4] * fsc * hyy, M[5] * fsc * hzz, M[6] * fsc, M[7] * fsc * hyy, M[8] * fsc * hzz];
   FT = f.p;
   const sleepy = f.asleep ? 0.85 : 1;
   // corpo
@@ -852,11 +1026,27 @@ function drawFish(f, tt) {
       let lum, kk;
       if (kind === 2) { lum = 0.42; kk = 1; } else if (kind === 1) { lum = 0.86 + 0.14 * lit; kk = 0.82 + 0.18 * lit; } else { lum = 0.66 + 0.3 * lit; kk = 0.58 + 0.42 * lit; }
       kk *= sleepy;
-      const add = kind === 2 ? 0 : 0.75 * shine;
-      plotFish(lx, BODY.y[k], BODY.wz[k] + sw, 0, 0, 0, clamp(colA[k * 3] * kk + add, 0, 1), clamp(colA[k * 3 + 1] * kk + add, 0, 1), clamp(colA[k * 3 + 2] * kk + add, 0, 1), clamp(lum + 0.3 * shine, 0, 1), FISH, false);
+      let cr = colA[k * 3], cg = colA[k * 3 + 1], cb = colA[k * 3 + 2], add = kind === 2 ? 0 : 0.75 * shine;
+      if (kind !== 2) {
+        if (sp.shimmer) add += 0.30 * Math.pow(Math.max(0, Math.sin(t * 2.4 - s * 13 + j * 0.12)), 4);
+        if (E) {
+          if (E.rainbow) { const hc = hsv(t * 0.18 + s * 0.9 + 0.1 * Math.sin(j / NT * TAU), 0.62, 1); cr = hc[0]; cg = hc[1]; cb = hc[2]; }
+          else if (f.evo === 'ninja' && s > 0.17 && s < 0.235) { cr = 0.85; cg = 0.07; cb = 0.12; }
+        }
+      }
+      plotFish(lx, BODY.y[k], BODY.wz[k] + sw, 0, 0, 0, clamp(cr * kk + add, 0, 1), clamp(cg * kk + add, 0, 1), clamp(cb * kk + add, 0, 1), clamp(lum + 0.3 * shine, 0, 1), FISH, false);
     }
   }
-  const FC = sp.fin, TC = sp.tail;
+  let FC = sp.fin, TC = sp.tail, PC = null, PS = 1;
+  FINSOLID = false; FINFIRE = false; FINPH = t * 4;
+  if (E) {
+    if (E.fin) { FC = E.fin; TC = E.tail || E.fin; }
+    if (E.solid) FINSOLID = true;
+    if (E.pectFin) PC = E.pectFin;
+    if (E.pect) PS = E.pect;
+    if (f.evo === 'fire') { const fl = 0.5 + 0.5 * Math.sin(t * 9 + 1.7); FC = TC = finSet([1, 0.25 + 0.4 * fl, 0.02], [0.75, 0.08, 0], [1, 0.92, 0.45]); FINFIRE = true; }
+    if (E.rainbow) { const h = t * 0.18; FC = TC = finSet(hsv(h, 0.7, 1), hsv(h + 0.3, 0.8, 0.7), hsv(h + 0.15, 0.2, 1)); }
+  }
   const cnt = (n, lo) => Math.max(lo, Math.round(n * q));
   // dorsali
   for (const [s0, s1, tall, lean] of [[0.25, 0.57, 0.15, 0.45], [0.53, 0.88, 0.125, 0.85]]) {
@@ -920,7 +1110,7 @@ function drawFish(f, tt) {
   }
   // pettorali
   {
-    const tucked = Math.min(SWIM.effort - 0.55, 1.0), na = cnt(50, 10), nb = cnt(26, 7);
+    const tucked = Math.min(SWIM.effort - 0.55, 1.0), na = cnt(50 * Math.sqrt(PS), 10), nb = cnt(26 * Math.sqrt(PS), 7), PCc = PC || FC;
     for (const side of [-1, 1]) {
       const hx = 0.375 - 0.45, hy = -0.07, hz = side * halfWidth(0.375) * 0.9;
       for (let ia = 0; ia < na; ia++) {
@@ -933,9 +1123,9 @@ function drawFish(f, tt) {
           const co = Math.cos(open), so = Math.sin(open);
           const ax = 0.72 * co, ay = -0.69 * co, az = side * so;
           const rx = ax * cphi + 0.69 * sphi, ry = ay * cphi + 0.72 * sphi, rz = az * cphi;
-          const r = b * 0.21 * (1 - 0.12 * a * a), cup = 0.07 * b * b * Math.cos(beat);
+          const r = b * 0.21 * PS * (1 - 0.12 * a * a), cup = 0.07 * PS * b * b * Math.cos(beat);
           const px = hx + rx * r, py = hy + ry * r, pz = hz + rz * r - side * cup;
-          finPt(px, py, pz, px + rx * 0.03, py + ry * 0.03, pz + rz * 0.03, b, 0.74, 0.93, FC);
+          finPt(px, py, pz, px + rx * 0.03, py + ry * 0.03, pz + rz * 0.03, b, 0.74, 0.93, PCc);
         }
       }
     }
@@ -951,6 +1141,53 @@ function drawFish(f, tt) {
         if (f.asleep) col = [0.12, 0.1, 0.1];
         else if (u > 0.15 && u < 0.42 && Math.abs(k - 2.2) < 0.45) col = [235 / 255, 225 / 255, 215 / 255];
         plotFish(s - 0.45, y, z - 0.004, 0, 0, 0, col[0], col[1], col[2], u < 0.6 ? 0.62 : 0.72, FISH, false);
+      }
+    }
+  }
+  FINSOLID = false;
+  if (E) drawExtras(f, t, Lc, q);
+}
+// accessori delle evoluzioni: corona, terzo occhio, aculei, baffi, nastro ninja
+function drawExtras(f, t, Lc, q) {
+  const id = f.evo;
+  if (id === 'crown') {
+    const s0 = 0.2, base = halfHeight(s0) * 0.97, sw = sway(s0, t);
+    for (let i = 0; i < 5; i++) {
+      const z = (i - 2) * 0.03 + sw, lx = s0 - 0.45 + (i - 2) * 0.034, h = i % 2 === 0 ? 0.19 : 0.12;
+      for (let m = 0; m <= 6; m++) {
+        const top = m === 6, gem = top && i === 2;
+        plotGlyph(lx, base + h * m / 6, z, gem ? '*' : top ? '^' : '|', gem ? 1 : 1, gem ? 0.25 + 0.2 * Math.sin(t * 6) : 0.82 + 0.12 * Math.sin(t * 5 + i), gem ? 0.4 : 0.15 + 0.3 * (top ? 1 : 0));
+      }
+    }
+  } else if (id === 'spiky') {
+    const ns = Math.max(5, Math.round(10 * q)), nj = Math.max(6, Math.round(12 * q));
+    for (let ii = 0; ii <= ns; ii++) {
+      const i = Math.round((0.16 + 0.68 * ii / ns) * (NS - 1)), s = BODY.s[i], sw = sway(s, t);
+      for (let jj = 0; jj < nj; jj++) {
+        const j = Math.floor((jj + (ii & 1) * 0.5) * NT / nj) % NT, k = i * NT + j;
+        const nx = BODY.nx[k], ny = BODY.ny[k], nz = BODY.nz[k], bx = s - 0.45, by = BODY.y[k], bz = BODY.wz[k] + sw;
+        for (let m = 1; m <= 3; m++) { const L = 0.022 * m; plotFish(bx + nx * L, by + ny * L, bz + nz * L, bx + nx * (L + 0.03), by + ny * (L + 0.03), bz + nz * (L + 0.03), 0.94, 0.9, 0.78, 0.9, FIN, true); }
+      }
+    }
+  } else if (id === 'whiskers') {
+    for (const side of [-1, 1]) for (let m = 0; m < 13; m++) {
+      const u = m / 12, lx = -0.46 - 0.04 * m, y = -0.015 - 0.006 * m + 0.03 * u * Math.sin(t * 3 + m * 0.6), z = side * (0.02 + 0.022 * m) + 0.02 * u * Math.sin(t * 4 + m * 0.5 + side);
+      plotGlyph(lx, y, z, m === 12 ? 'o' : '~', 0.95, 0.86, 0.62);
+    }
+  } else if (id === 'ninja') {
+    for (const side of [-1, 1]) for (let m = 0; m < 11; m++) {
+      const u = m / 10, sm = 0.215 + 0.055 * m;
+      plotGlyph(sm - 0.45, halfHeight(sm) * 1.0 + 0.012 + 0.03 * (0.3 + u) * Math.sin(t * 7 - m * 0.7), sway(sm, t) + side * (0.02 + 0.012 * m * 0.4), m % 2 ? '=' : '~', 0.92, 0.10, 0.16);
+    }
+  } else if (id === 'eye3') {
+    const sc = 0.2, base = halfHeight(sc) * 0.98, sw = sway(sc, t), top = base + 0.17;
+    for (let m = 0; m < 6; m++) plotGlyph(sc - 0.45, base + 0.028 * m, sw, '|', 0.55, 0.62, 0.75);
+    for (let a = 0; a < 11; a++) {
+      const th = a / 10 * Math.PI;
+      for (let b = 0; b < 18; b++) {
+        const ph = b / 18 * TAU, nx = Math.cos(th), ny = Math.sin(th) * Math.sin(ph), nz = Math.sin(th) * Math.cos(ph), front = -nx; // la pupilla guarda avanti
+        const col = front > 0.78 ? [0.1, 0.02, 0.05] : front > 0.45 ? [1, 0.2 + 0.2 * Math.sin(t * 4), 0.2] : [0.97, 0.95, 0.9];
+        plotFish(sc - 0.45 + nx * 0.075, top + ny * 0.075, sw + nz * 0.075, 0, 0, 0, col[0], col[1], col[2], 0.72, FISH, false);
       }
     }
   }
@@ -1144,7 +1381,29 @@ function outline(t) {
     chars[i] = e; for (let q = 0; q < 3; q++) ink[i * 3 + q] = ink[i * 3 + q] * 0.78 + 0.1;
   }
 }
+const SPARK_COLS = { gold: [1, 0.9, 0.5], ice: [0.7, 0.95, 1], fire: [1, 0.55, 0.12], rainbow: [1, 0.7, 1] };
+function sparkle(f, t, n, spread, col, rise) {
+  projW(f.p[0], f.p[1], f.p[2]); const px = PSX, py = PSY, fsc = fscale(f);
+  for (let k = 0; k < n; k++) {
+    const st = Math.floor(t * 6 + k * 3), h1 = hash01(k * 13 + f.id * 5, st), h2 = hash01(k * 7 + f.id * 3, st + 9), a = h1 * TAU, rr = (0.35 + h2) * spread * fsc * PSH;
+    const c = Math.floor((px + Math.cos(a) * rr * 1.5) / CW), r = Math.floor((py + Math.sin(a) * rr - (rise ? h2 * rr * 0.6 : 0)) / CH);
+    if (THEME.decor && (c <= LY.cl || c >= LY.cr || r <= LY.rt || r >= LY.rb)) continue;
+    const fl = 0.5 + 0.5 * Math.sin(t * 9 + k * 2);
+    put(c, r, gid(h2 > 0.55 ? '*' : (h1 > 0.5 ? '+' : '.')), col[0] * (0.5 + 0.5 * fl), col[1] * (0.5 + 0.5 * fl), col[2] * (0.5 + 0.5 * fl));
+  }
+}
 function drawOverlays(t) {
+  // scintille: pesci rari, mutazioni in corso, pinne di fuoco
+  for (const f of FISHES) {
+    if (f.sp.rare) sparkle(f, t, f.rareFx > 0 ? 12 : 3, 0.7, f.sp.id === 'imperial' || f.sp.id === 'mandarin' ? SPARK_COLS.ice : f.sp.id === 'opal' ? SPARK_COLS.rainbow : SPARK_COLS.gold, false);
+    if (f.evo === 'fire') sparkle(f, t, 3, 0.55, SPARK_COLS.fire, true);
+    if (f.evo === 'rainbow') sparkle(f, t, 2, 0.5, SPARK_COLS.rainbow, false);
+    if (f.metaFx > 0) {
+      sparkle(f, t, 16, 0.9, SPARK_COLS.gold, false);
+      projW(f.p[0], f.p[1], f.p[2]); const age = 3.2 - f.metaFx, rad = age * 0.55 * PSH, fade = clamp(f.metaFx / 3.2, 0, 1);
+      for (let m = 0; m < 28; m++) { const an = m / 28 * TAU; const c = Math.floor((PSX + Math.cos(an) * rad * 1.5) / CW), r = Math.floor((PSY + Math.sin(an) * rad) / CH); if (!THEME.decor || (c > LY.cl && c < LY.cr && r > LY.rt && r < LY.rb)) put(c, r, gid('*'), fade, fade * 0.9, fade * 0.5); }
+    }
+  }
   // 'zzz' sopra i pesci addormentati, nomi
   for (const f of FISHES) {
     projW(f.p[0], f.p[1], f.p[2]); const c = Math.floor(PSX / CW), fsc = fscale(f);
@@ -1277,33 +1536,45 @@ function resize() {
 // =====================================================================================
 //  Salvataggio
 // =====================================================================================
+function serialize() {
+  return { v: 2, ts: Date.now(), created: TANKST.created, dirt: TANKST.dirt, bites: TANKST.bites, xp: TANKST.xp, playSec: TANKST.playSec, rareXpAt: TANKST.rareXpAt, rareSecAt: TANKST.rareSecAt,
+    fish: FISHES.map(f => ({ s: f.sp.id, n: f.name, g: f.g, h: f.hunger, m: f.meals, a: f.age, e: f.evo || undefined, er: f.evoRolled ? 1 : 0,
+      ep: f.evoPend ? { id: f.evoPend.id, t: f.evoPend.t } : undefined, gf: f.gift || undefined })) };
+}
 function saveState() {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, created: TANKST.created, dirt: TANKST.dirt, bites: TANKST.bites,
-      fish: FISHES.map(f => ({ s: f.si, n: f.name, g: f.g, h: f.hunger, m: f.meals, a: f.age })) }));
-  } catch (e) { /* storage non disponibile: nessun problema */ }
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); } catch (e) { /* storage non disponibile: nessun problema */ }
+  try { window.dispatchEvent(new CustomEvent('aq:saved')); } catch (e) { /* niente */ }
+}
+function applySave(d) {
+  if (!d || (d.v !== 1 && d.v !== 2) || !Array.isArray(d.fish) || !d.fish.length) return false;
+  FISHES.length = 0;
+  TANKST.created = fin(d.created) ? d.created : Date.now(); TANKST.dirt = clamp(+d.dirt || 0, 0, 1); TANKST.bites = Math.max(0, +d.bites || 0);
+  TANKST.xp = Math.max(0, +d.xp || 0); TANKST.playSec = Math.max(0, +d.playSec || 0);
+  TANKST.rareXpAt = fin(d.rareXpAt) ? d.rareXpAt : RARE_CFG.firstXp; TANKST.rareSecAt = fin(d.rareSecAt) ? d.rareSecAt : RARE_CFG.firstHours * 3600;
+  for (const o of d.fish.slice(0, MAXFISH + RARE_CFG.extraSlots)) {
+    const si = speciesIndex(o.s); if (si < 0) continue;
+    const f = newFish(si, { name: typeof o.n === 'string' ? o.n.slice(0, 16) : undefined, g: clamp(+o.g || 0, 0, 1), hunger: clamp(+o.h || 0, 0, 1), meals: +o.m || 0, age: +o.a || 0,
+      evo: o.e, evoRolled: !!o.er, from: typeof o.gf === 'string' ? o.gf.slice(0, 24) : null });
+    if (o.ep && evoDef(f.sp, o.ep.id) && !f.evo) f.evoPend = { id: o.ep.id, t: clamp(+o.ep.t || 30, 1, 600) };
+  }
+  return FISHES.length > 0;
 }
 function loadState() {
   try {
     if (typeof localStorage === 'undefined') return false;
     const j = localStorage.getItem(SAVE_KEY); if (!j) return false;
-    const d = JSON.parse(j);
-    if (!d || d.v !== 1 || !Array.isArray(d.fish) || !d.fish.length) return false;
-    TANKST.created = fin(d.created) ? d.created : Date.now(); TANKST.dirt = clamp(+d.dirt || 0, 0, 1); TANKST.bites = Math.max(0, +d.bites || 0);
-    for (const o of d.fish.slice(0, MAXFISH)) {
-      if (!SPECIES[o.s]) continue;
-      newFish(o.s, { name: typeof o.n === 'string' ? o.n.slice(0, 16) : undefined, g: clamp(+o.g || 0, 0, 1), hunger: clamp(+o.h || 0, 0, 1), meals: +o.m || 0, age: +o.a || 0 });
-    }
-    return FISHES.length > 0;
+    return applySave(JSON.parse(j));
   } catch (e) { return false; }
 }
+// usato dal cloud: sostituisce l'acquario con uno salvato altrove
+function restoreState(d) { if (!applySave(d)) return false; for (const f of FISHES) f.pp = f.p.slice(); saveState(); return true; }
 function initialFish() {
   for (const [si, n, g] of [[0, 1, 0.45], [1, 1, 0.5], [3, 5, 0.4], [5, 1, 0.5]]) for (let i = 0; i < n; i++) newFish(si, { g: g + rnd(-0.1, 0.1), hunger: rnd(0.1, 0.45) });
 }
 function resetAll() {
   FISHES.length = 0; FOODS.length = 0; BUBBLES.length = 0; KNOCKS.length = 0; CRUMBS.length = 0;
   TANKST.dirt = 0.05; TANKST.stress = 0; TANKST.bites = 0; TANKST.created = Date.now();
+  TANKST.xp = 0; TANKST.playSec = 0; TANKST.rareXpAt = RARE_CFG.firstXp; TANKST.rareSecAt = RARE_CFG.firstHours * 3600;
   initialFish(); saveState(); toast('Acquario ripristinato.');
 }
 
@@ -1326,10 +1597,14 @@ const HELP = [
   ' M        cambia tema: acquario / terminale nero (solo pesci) / verde / ambra / bianco',
   ' + e -    piu\' o meno caratteri (dettaglio). Se scatta, premi -',
   ' N        mostra i nomi    I  pannello info pesci',
+  ' K        mostra/nascondi i pulsanti laterali (per lo smartphone)',
+  ' E        esporta (regala) un pesce a un amico    J  importa un pesce',
   ' T        velocita\' del tempo biologico (x1, x4, x16, x60)',
   ' P        pausa    G / Invio  schermo intero    H  questa guida',
   ' R        azzera tutto (premere due volte)', '',
   'I pesci mangiano se hanno fame; ogni boccone li fa crescere un po\'.',
+  'Con il tempo (e gli xp) arrivano da soli dei pesci RARI.',
+  'Alcuni pesci, arrivati al massimo della crescita, possono mutare in modi strani.',
   'Troppo cibo o troppi pesci sporcano l\'acqua; battere il vetro li stressa.',
   'Lo stato viene salvato in automatico sul browser.'].join('\n');
 let resetArm = 0, lastPtr = { x: -1, y: -1, inside: false };
@@ -1355,11 +1630,158 @@ function handleKey(key, e) {
     case 'h': case '?': ok(); TANKST.helpOn = !TANKST.helpOn; document.getElementById('help').style.display = TANKST.helpOn ? 'block' : 'none'; break;
     case 'r': ok(); if (performance.now() - resetArm < 3000) { resetArm = 0; resetAll(); } else { resetArm = performance.now(); toast('Premi R ancora entro 3 secondi per azzerare l\'acquario.'); } break;
     case 'm': ok(); setTheme((THEMES.indexOf(THEME) + 1) % THEMES.length); break;
+    case 'k': ok(); setPanel(!PANEL); break;
+    case 'e': ok(); exportDialog(); break;
+    case 'j': ok(); importDialog(); break;
     case '+': case '=': ok(); setDetail(DETAIL + 1); break;
     case '-': case '_': ok(); setDetail(DETAIL - 1); break;
     default: break;
   }
 }
+// =====================================================================================
+//  Pannello laterale, finestre, esporta / importa, account
+// =====================================================================================
+const $ = id => document.getElementById(id);
+function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (on) e.addEventListener('click', on); return e; }
+let modalOpen = false;
+function openModal(title, build) { const d = $('dlg'); d.textContent = ''; d.appendChild(el('h3', null, title)); build(d); $('modal').classList.add('show'); modalOpen = true; }
+function closeModal() { $('modal').classList.remove('show'); modalOpen = false; }
+
+const ACCOUNT = { user: null, name: '', status: '' };
+function setAccount(user, status) {
+  ACCOUNT.user = user || null; ACCOUNT.name = user ? (user.displayName || user.email || 'utente') : ''; ACCOUNT.status = status || '';
+  const a = $('acct'), b = $('acctBtn'); if (!a || !b) return;
+  a.textContent = user ? `${ACCOUNT.name}${status ? ' · ' + status : ''}` : (status || 'Non connesso (salvataggio solo su questo browser)');
+  b.textContent = user ? 'Esci' : 'Accedi con Google';
+}
+function acctClick() {
+  const C = window.AQ_CLOUD;
+  if (!C) { toast('Login non disponibile: apri la pagina da un server (https o http://localhost), non come file locale.'); return; }
+  if (!C.configured) { toast('Firebase non configurato: inserisci i tuoi dati in firebase-config.js.'); return; }
+  if (ACCOUNT.user) C.logout(); else C.login();
+}
+
+let panelBtns = [];
+function buildPanel() {
+  const body = $('sideBody');
+  const grp = t => body.appendChild(el('div', 'sg', t));
+  const add = (parent, label, fn, on, cls) => { const b = el('button', 'sb' + (cls ? ' ' + cls : ''), label, fn); b.type = 'button'; b.tabIndex = -1; b.addEventListener('mousedown', e => e.preventDefault()); parent.appendChild(b); if (on) panelBtns.push([b, on]); return b; };
+  const row = (cls) => body.appendChild(el('div', cls));
+  const key = k => () => handleKey(k);
+  grp('Pesci');
+  let r = row('srow'); add(r, '+ Pesce', key('a')); add(r, '- Togli', key('x'));
+  r = row('sp3'); ['Pagl.', 'Blu', 'Giall.', 'Crom.', 'Dam.', 'Farf.'].forEach((n, i) => { const b = add(r, n, () => addFish(i)); b.title = SPECIES[i].nome; });
+  grp('Azioni');
+  add(body, 'Cibo', key('f')); add(body, 'Batti il vetro', key('b')); add(body, 'Pulisci acqua', key('c')); add(body, 'Ossigeno', key('o'));
+  grp('Ambiente');
+  add(body, 'Luce', key('l'), () => LAMP.on && !LAMP.auto); add(body, 'Luce auto', key('d'), () => LAMP.auto); add(body, 'Tema', key('m'));
+  r = row('srow'); add(r, 'Dett. +', key('+')); add(r, 'Dett. -', key('-'));
+  add(body, 'Tempo x1/4/16/60', key('t'), () => TANKST.timeScale > 1); add(body, 'Pausa', key('p'), () => TANKST.paused);
+  grp('Info');
+  add(body, 'Info pesci', key('i'), () => TANKST.info); add(body, 'Nomi', key('n'), () => TANKST.names); add(body, 'Guida', key('h'), () => TANKST.helpOn); add(body, 'Schermo intero', key('g'));
+  grp('Scambio pesci');
+  add(body, 'Esporta (regala)', exportDialog); add(body, 'Importa pesce', () => importDialog());
+  grp('Account');
+  body.appendChild(el('div', null, null)).id = 'acct';
+  add(body, 'Accedi con Google', acctClick).id = 'acctBtn';
+  setAccount(window.AQ_CLOUD && window.AQ_CLOUD.user || null, window.AQ_CLOUD && !window.AQ_CLOUD.configured ? 'Firebase non configurato' : '');
+  grp('Altro');
+  const rb = add(body, 'Azzera tutto', () => { if (rb.dataset.arm) { delete rb.dataset.arm; rb.textContent = 'Azzera tutto'; resetAll(); } else { rb.dataset.arm = 1; rb.textContent = 'Sicuro? tocca ancora'; setTimeout(() => { delete rb.dataset.arm; rb.textContent = 'Azzera tutto'; }, 3000); } }, null, 'warn');
+  $('sideToggle').addEventListener('click', () => setPanel(!PANEL));
+  $('sideToggle').addEventListener('mousedown', e => e.preventDefault());
+}
+function refreshPanel() { for (const [b, f] of panelBtns) b.classList.toggle('on', !!f()); }
+function setPanel(open, save) {
+  PANEL = !!open; $('side').classList.toggle('closed', !PANEL); document.body.classList.toggle('panel-open', PANEL);
+  document.documentElement.style.setProperty('--pw', PANEL ? '158px' : '0px'); $('sideToggle').innerHTML = PANEL ? '&#8250;' : '&#8249;';
+  if (save !== false) prefsSave();
+}
+
+// ---- regali: un pesce diventa un codice di testo (con controllo d'errore) che si manda a un amico
+const GIFT_PREFIX = 'PESCE1';
+const b64enc = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64dec = str => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4))));
+function fnvHash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36).padStart(6, '0').slice(-6); }
+function giftCode(f) {
+  const o = { s: f.sp.id, n: f.name, g: +f.g.toFixed(3), m: f.meals, a: Math.round(f.age), e: f.evo || undefined, f: ACCOUNT.user ? ACCOUNT.name.slice(0, 24) : (f.gift || undefined) };
+  const b = b64enc(JSON.stringify(o)); return `${GIFT_PREFIX}.${b}.${fnvHash(b + 'acq')}`;
+}
+const giftLink = code => location.href.split('#')[0] + '#dono=' + code;
+function parseGift(text) {
+  try {
+    let t = String(text || '').trim(); if (!t) return { ok: false, err: '' };
+    const m = t.match(/dono=([^&\s]+)/); if (m) t = decodeURIComponent(m[1]);
+    t = t.replace(/\s+/g, ''); const p = t.split('.');
+    if (p.length !== 3 || p[0] !== GIFT_PREFIX) return { ok: false, err: 'Codice non riconosciuto.' };
+    if (fnvHash(p[1] + 'acq') !== p[2]) return { ok: false, err: 'Codice danneggiato o incompleto: copialo di nuovo per intero.' };
+    const o = JSON.parse(b64dec(p[1])), si = speciesIndex(o.s); if (si < 0) return { ok: false, err: 'Specie sconosciuta (versione diversa dell\'acquario?).' };
+    const sp = SPECIES[si];
+    const fish = { si, sp, n: String(o.n || 'Ospite').replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 16) || 'Ospite', g: clamp(+o.g || 0, 0, 1), m: Math.max(0, +o.m || 0), a: Math.max(0, +o.a || 0),
+      e: o.e && evoDef(sp, o.e) ? o.e : null, from: typeof o.f === 'string' ? o.f.replace(/[^\p{L}\p{N} '\-@.]/gu, '').slice(0, 24) : null };
+    return { ok: true, fish };
+  } catch (e) { return { ok: false, err: 'Codice non valido.' }; }
+}
+function importFish(g) {
+  if (FISHES.length >= MAXFISH + (g.sp.rare ? RARE_CFG.extraSlots : 0)) { toast(`Acquario pieno (${MAXFISH} pesci): fai spazio con X e riprova.`); return false; }
+  let name = g.n, k = 2; while (FISHES.some(f => f.name === name)) name = g.n.slice(0, 14) + k++;
+  const f = newFish(g.si, { name, g: g.g, hunger: 0.3, meals: g.m, age: g.a, evo: g.e, evoRolled: !!g.e, from: g.from, pos: [rnd(-1, 1), BOX.y[1] - 0.1, rnd(-0.6, 0.6)] });
+  f.metaFx = 2.4; f.rareFx = g.sp.rare ? 5 : 0;
+  toast(`${g.from ? 'Regalo da ' + g.from + ': ' : 'Nuovo arrivo: '}${f.name}, ${nomeOf(f).toLowerCase()}!`);
+  saveState(); return true;
+}
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg || 'Copiato negli appunti.');
+  const fallback = () => { const ta = el('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copia non riuscita: selezionalo a mano.'); } ta.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+function exportDialog() {
+  if (!FISHES.length) { toast('Nessun pesce da regalare.'); return; }
+  openModal('Regala un pesce', d => {
+    d.appendChild(el('p', null, 'Scegli il pesce da esportare: riceverai un codice (o un link) da mandare a un amico, che lo incolla in "Importa pesce". Il pesce porta con se\' crescita ed eventuale mutazione.'));
+    for (const f of FISHES) d.appendChild(el('button', 'sb fl', `${f.name} · ${nomeOf(f)} · ${STAGES[f.stage]}${f.sp.rare ? ' · RARO' : ''}`, () => exportShow(f)));
+    d.appendChild(el('button', 'sb', 'Chiudi', closeModal));
+  });
+}
+function exportShow(f) {
+  const code = giftCode(f), link = giftLink(code);
+  openModal(`Regalo: ${f.name}`, d => {
+    d.appendChild(el('p', null, `${nomeOf(f)} · ${STAGES[f.stage]} · ${cmOf(f).toFixed(1)} cm`));
+    const ta = el('textarea'); ta.readOnly = true; ta.value = code; ta.addEventListener('focus', () => ta.select()); d.appendChild(ta);
+    d.appendChild(el('button', 'sb go', 'Copia codice', () => copyText(code, 'Codice copiato: incollalo a un amico.')));
+    d.appendChild(el('button', 'sb', 'Copia link', () => copyText(link, 'Link copiato: chi lo apre trova il pesce pronto da importare.')));
+    d.appendChild(el('button', 'sb', 'Scarica file', () => {
+      const a = el('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = `${f.name}.pesce.txt`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }));
+    if (navigator.share) d.appendChild(el('button', 'sb', 'Condividi...', () => navigator.share({ title: `Un pesce per te: ${f.name}`, text: `Ti regalo ${f.name} (${nomeOf(f)})! Importalo nel mio acquario ASCII:`, url: link }).catch(() => {})));
+    d.appendChild(el('p', null, 'Il pesce resta nella tua vasca finche\' non lo togli tu:'));
+    d.appendChild(el('button', 'sb warn', 'Regalato: togli dalla mia vasca', () => { const i = FISHES.indexOf(f); if (i >= 0) { FISHES.splice(i, 1); toast(`${f.name} e' partito per la sua nuova casa.`); saveState(); } closeModal(); }));
+    d.appendChild(el('button', 'sb', 'Indietro', exportDialog)); d.appendChild(el('button', 'sb', 'Chiudi', closeModal));
+  });
+}
+function importDialog(prefill) {
+  openModal('Importa un pesce', d => {
+    d.appendChild(el('p', null, 'Incolla il codice (o il link) ricevuto da un amico, oppure carica il file.'));
+    const ta = el('textarea'); ta.placeholder = 'PESCE1.xxxxxxxx.xxxxxx'; d.appendChild(ta);
+    const st = el('p', null, ''); d.appendChild(st);
+    let cur = null; const go = el('button', 'sb go', 'Aggiungi alla vasca', () => { if (cur && importFish(cur)) closeModal(); }); go.disabled = true;
+    const check = () => {
+      const r = parseGift(ta.value); cur = r.ok ? r.fish : null; go.disabled = !r.ok; st.className = r.ok ? 'okm' : 'errm';
+      st.textContent = r.ok ? `${r.fish.n} · ${r.fish.e ? evoDef(r.fish.sp, r.fish.e).nome : r.fish.sp.nome} · ${STAGES[stageOf(r.fish.g)]}${r.fish.from ? ' · regalo di ' + r.fish.from : ''}` : r.err;
+    };
+    ta.addEventListener('input', check);
+    const fi = el('input'); fi.type = 'file'; fi.accept = '.txt,.pesce,text/plain'; fi.style.display = 'none';
+    fi.addEventListener('change', () => { const fl = fi.files && fi.files[0]; if (fl) fl.text().then(t => { ta.value = t; check(); }); });
+    d.appendChild(fi); d.appendChild(go); d.appendChild(el('button', 'sb', 'Carica file...', () => fi.click())); d.appendChild(el('button', 'sb', 'Chiudi', closeModal));
+    if (prefill) { ta.value = prefill; check(); } else setTimeout(() => ta.focus(), 50);
+  });
+}
+function checkHashGift() {
+  const m = (location.hash || '').match(/dono=([^&\s]+)/); if (!m) return;
+  importDialog(decodeURIComponent(m[1])); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ok */ }
+}
+// interfaccia per il modulo cloud.js (login Google + salvataggio Firebase)
+window.AQ = { serialize, restore: restoreState, toast, setAccount, userName: () => ACCOUNT.name };
+
 function setTheme(i) { THEME = THEMES[i]; layout(); buildBase(); prefsSave(); toast('Tema: ' + THEME.nome); }
 function setDetail(n) { n = clamp(n, 1, 4); if (n === DETAIL) { toast('Dettaglio gia\' al ' + (n === 4 ? 'massimo' : 'minimo') + '.'); return; } DETAIL = n; resize(); prefsSave(); toast('Dettaglio caratteri: ' + DETAIL_NAMES[n - 1] + ' (' + COLS + 'x' + ROWS + ')'); }
 function bindEvents() {
@@ -1371,7 +1793,13 @@ function bindEvents() {
     if (ptrOnTank()) knockAt(e.clientX, e.clientY);
   });
   cv.addEventListener('contextmenu', e => { e.preventDefault(); if (ptrOnTank()) { dropFood(toWorld(e.clientX, e.clientY, 0)[0]); } });
-  window.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; handleKey(e.key, e); });
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (modalOpen) { if (e.key === 'Escape') closeModal(); return; }
+    const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return;
+    handleKey(e.key, e);
+  });
+  $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) closeModal(); });
   window.addEventListener('resize', () => { resize(); });
   window.addEventListener('beforeunload', saveState);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
@@ -1382,11 +1810,12 @@ function updateHud() {
   const q = Math.round((1 - TANKST.dirt) * 100);
   const lamp = LAMP.auto ? 'auto' : (LAMP.on ? 'accesa' : 'spenta');
   document.getElementById('hl').textContent = `ACQUARIO  ·  giorno ${days}  ·  pesci ${FISHES.length}/${MAXFISH}  ·  acqua ${q}%  ·  stress ${Math.round(TANKST.stress * 100)}%`;
-  document.getElementById('hr').textContent = `25.0°C  ·  luce ${lamp}  ·  dettaglio ${DETAIL}/4  ·  ${fpsShown} fps  ·  tempo x${TANKST.timeScale}${TANKST.paused ? '  ·  PAUSA' : ''}  ·  bocconi ${TANKST.bites}`;
+  document.getElementById('hr').textContent = `25.0°C  ·  luce ${lamp}  ·  dettaglio ${DETAIL}/4  ·  ${fpsShown} fps  ·  tempo x${TANKST.timeScale}${TANKST.paused ? '  ·  PAUSA' : ''}  ·  bocconi ${TANKST.bites}  ·  xp ${Math.floor(TANKST.xp)}`;
+  refreshPanel();
   if (TANKST.info) {
     const rows = FISHES.map(f => {
       const bar = n => '#'.repeat(Math.round(clamp(n, 0, 1) * 10)).padEnd(10, '.');
-      return `${f.name.padEnd(9)} ${f.sp.nome.padEnd(22)} ${STAGES[f.stage].padEnd(8)} ${cmOf(f).toFixed(1).padStart(5)} cm  fame [${bar(f.hunger)}]  crescita [${bar(f.g)}]`;
+      return `${(f.sp.rare ? '*' : ' ') + f.name.padEnd(9)} ${nomeOf(f).padEnd(31)} ${STAGES[f.stage].padEnd(8)} ${cmOf(f).toFixed(1).padStart(5)} cm  fame [${bar(f.hunger)}]  crescita [${bar(f.g)}]`;
     });
     document.getElementById('info').textContent = rows.length ? rows.join('\n') : 'Nessun pesce: premi A';
   }
@@ -1419,16 +1848,19 @@ function boot() {
   small = document.createElement('canvas'); sctx = small.getContext('2d'); tiny = document.createElement('canvas'); tctx = tiny.getContext('2d');
   toastBox = document.getElementById('toasts');
   document.getElementById('help').textContent = HELP;
-  prefsLoad(); resize(); bindEvents();
+  prefsLoad(); resize(); bindEvents(); buildPanel(); setPanel(PANEL != null ? PANEL : (window.innerWidth || 1280) >= 760, false);
   if (!loadState()) initialFish();
   for (const f of FISHES) { f.pp = f.p.slice(); }
   for (let i = 0; i < WARM; i++) { anemoneStep(); T += STEP; }
   SPECIES.forEach((sp, i) => { if (sp.school) { SCHOOL[i].wp = randIn(sp.zone); SCHOOL[i].timer = rnd(6, 12); } });
   lastT = performance.now(); requestAnimationFrame(frame);
   toast('Benvenuto! Premi H per la guida dei comandi.');
+  checkHashGift();
 }
-window.__aq = { THEMES, setTheme, setDetail, getTheme: () => THEME, getDetail: () => DETAIL, handleKey, stepWorld, stepBio, computeGrid, FISHES, FOODS, TANKST, LAMP, KNOCKS, BUBBLES, knockAt, dropFood, addFish, getGrid: () => ({ chars, ink, COLS, ROWS }), saveState, loadState, newFish, resize, getT: () => T, paint };
+window.__aq = { spawnRare, maybeRare, evolve, rollEvo, exportDialog, importDialog, giftCode, parseGift, importFish, serialize, applySave, restoreState, setPanel, SPECIES, EVOS, TRAITS, RARE_CFG, THEMES, setTheme, setDetail, getTheme: () => THEME, getDetail: () => DETAIL, handleKey, stepWorld, stepBio, computeGrid, FISHES, FOODS, TANKST, LAMP, KNOCKS, BUBBLES, knockAt, dropFood, addFish, getGrid: () => ({ chars, ink, COLS, ROWS }), saveState, loadState, newFish, resize, getT: () => T, paint };
 if (typeof document !== 'undefined' && document.getElementById) boot();
 </script>
+<!-- login Google + salvataggio nel cloud (modulo opzionale: se manca o Firebase non e' configurato, l'acquario funziona lo stesso) -->
+<script type="module" src="cloud.js"></script>
 </body>
 </html>
